@@ -1,0 +1,7 @@
+{"event":"init","init":{"conversation_id":"conv-sj-1","usage":{"input_tokens":0,"output_tokens":0}}}
+{"event":"step_update","step_update":{"step_index":0,"state":"ACTIVE","step_type":"user_input","text_delta":"Hello"}}
+{"event":"step_update","step_update":{"step_index":1,"state":"ACTIVE","step_type":"agent_response","text_delta":"Hello "}}
+{"event":"step_update","step_update":{"step_index":1,"state":"ACTIVE","step_type":"agent_response","thought_text":"plan"}}
+{"event":"step_update","step_update":{"step_index":2,"state":"ACTIVE","step_type":"tool","tool_name":"view_file","tool_info":{"parameters":{"file_path":"README.md"}}}}
+{"event":"step_update","step_update":{"step_index":1,"state":"DONE","step_type":"agent_response","response_text":"Hello world","usage":{"input_tokens":100,"output_tokens":20,"cache_read_tokens":40,"total_tokens":160}}}
+{"event":"result","result":{"status":"SUCCESS","response":"Hello world","conversation_id":"conv-sj-1","usage":{"input_tokens":100,"output_tokens":20,"cache_read_tokens":40,"total_tokens":160}}}

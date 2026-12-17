@@ -1,0 +1,1 @@
+{"engine":"stream-json","mode":"plan","skipPermissions":"true","digest":"on","acpDigestMaxChars":6000,"turnTimeoutMin":"20","readOnly":"maybe","unknownKey":123,"acp":{"bin":"/old/path/agy-acp"}}

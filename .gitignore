@@ -1,0 +1,10 @@
+
+# sbeads local database and secret keys
+.sbeads/*.db
+.sbeads/*.db-wal
+.sbeads/*.db-shm
+.sbeads/auth.key
+
+# Python
+__pycache__/
+*.py[cod]

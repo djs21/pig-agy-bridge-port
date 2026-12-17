@@ -1,0 +1,201 @@
+{
+  "ok": true,
+  "checked": 24,
+  "diffs": [],
+  "checks": [
+    {
+      "name": "HISTORY_URI",
+      "python": "urn:pi-bridge:history:v1",
+      "ts": "urn:pi-bridge:history:v1",
+      "match": true
+    },
+    {
+      "name": "OUTBOUND_FRAME_BUDGET_BYTES",
+      "python": 3145728,
+      "ts": 3145728,
+      "match": true
+    },
+    {
+      "name": "FRAME_MARGIN_BYTES",
+      "python": 16384,
+      "ts": 16384,
+      "match": true
+    },
+    {
+      "name": "HOOK_GROUP",
+      "python": "pi-bridge-gate",
+      "ts": "pi-bridge-gate",
+      "match": true
+    },
+    {
+      "name": "GATE_GROUP_PREFIX",
+      "python": "pi-bridge-gate",
+      "ts": "pi-bridge-gate",
+      "match": true
+    },
+    {
+      "name": "GATED_AGY_TOOLS",
+      "python": "create_file|write_to_file|write_file|replace_file_content|multi_replace_file_content|edit_file|run_command",
+      "ts": "create_file|write_to_file|write_file|replace_file_content|multi_replace_file_content|edit_file|run_command",
+      "match": true
+    },
+    {
+      "name": "GATE_MARKER",
+      "python": "__agyGate",
+      "ts": "__agyGate",
+      "match": true
+    },
+    {
+      "name": "WATCH_POLL_MS",
+      "python": 5000,
+      "ts": 5000,
+      "match": true
+    },
+    {
+      "name": "WATCH_QUIET_MS",
+      "python": 30000,
+      "ts": 30000,
+      "match": true
+    },
+    {
+      "name": "WATCH_CAP_MS",
+      "python": 1800000,
+      "ts": 1800000,
+      "match": true
+    },
+    {
+      "name": "WEB_AGENT_PREFIX",
+      "python": "pi-bridge-web-",
+      "ts": "pi-bridge-web-",
+      "match": true
+    },
+    {
+      "name": "MAX_QUERY_CHARS",
+      "python": 2000,
+      "ts": 2000,
+      "match": true
+    },
+    {
+      "name": "MAX_OUTPUT_BYTES",
+      "python": 2097152,
+      "ts": 2097152,
+      "match": true
+    },
+    {
+      "name": "DEADLINE_MS",
+      "python": 120000,
+      "ts": 120000,
+      "match": true
+    },
+    {
+      "name": "ACTIVATE_SKILL_TOOL_NAME",
+      "python": "activate_skill",
+      "ts": "activate_skill",
+      "match": true
+    },
+    {
+      "name": "LEAN_AGENT_NAME",
+      "python": "pi-bridge-lean",
+      "ts": "pi-bridge-lean",
+      "match": true
+    },
+    {
+      "name": "SYS_AGENT_PREFIX",
+      "python": "pi-bridge-sys-",
+      "ts": "pi-bridge-sys-",
+      "match": true
+    },
+    {
+      "name": "QUEUED_MESSAGES_SEND_IMMEDIATELY",
+      "python": "send-immediately",
+      "ts": "send-immediately",
+      "match": true
+    },
+    {
+      "name": "COMPACTION_PREEMPT_CAUSE",
+      "python": "compaction",
+      "ts": "compaction",
+      "match": true
+    },
+    {
+      "name": "DEFAULT_CLOSE_TIMEOUT_MS",
+      "python": 5000,
+      "ts": 5000,
+      "match": true
+    },
+    {
+      "name": "DIRECT_TOOL_NAMES",
+      "python": [
+        "read",
+        "bash",
+        "edit",
+        "write",
+        "grep",
+        "find",
+        "ls"
+      ],
+      "ts": [
+        "read",
+        "bash",
+        "edit",
+        "write",
+        "grep",
+        "find",
+        "ls"
+      ],
+      "match": true
+    },
+    {
+      "name": "KNOWN_GATE_PACKAGES",
+      "python": [
+        "@gotgenes/pi-permission-system",
+        "@zhushanwen/pi-permission",
+        "pi-permission-system",
+        "@xzzpig/pi-permission-system",
+        "@diegopetrucci/pi-permission-gate",
+        "pi-permission-modes",
+        "@inobit/pi-permission",
+        "@thurstonsand/pi-permissions",
+        "@monroewilliams/pi-permission-system",
+        "@rhedbull/pi-permissions"
+      ],
+      "ts": [
+        "@gotgenes/pi-permission-system",
+        "@zhushanwen/pi-permission",
+        "pi-permission-system",
+        "@xzzpig/pi-permission-system",
+        "@diegopetrucci/pi-permission-gate",
+        "pi-permission-modes",
+        "@inobit/pi-permission",
+        "@thurstonsand/pi-permissions",
+        "@monroewilliams/pi-permission-system",
+        "@rhedbull/pi-permissions"
+      ],
+      "match": true
+    },
+    {
+      "name": "map_native run_command",
+      "python": {
+        "shadow": "bash",
+        "input": {
+          "command": "echo hi",
+          "cwd": "/w"
+        }
+      },
+      "ts": {
+        "shadow": "bash",
+        "input": {
+          "command": "echo hi",
+          "cwd": "/w"
+        }
+      },
+      "match": true
+    },
+    {
+      "name": "compact sentence",
+      "python": "Batch related steps into one script; compute and filter inside the script and return only what the answer needs.",
+      "ts": "Batch related steps into one script; compute and filter inside the script and return only what the answer needs.",
+      "match": true
+    }
+  ]
+}

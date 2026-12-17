@@ -1,0 +1,14 @@
+{
+  "engine": "bogus",
+  "mode": "yolo",
+  "skipPermissions": "maybe",
+  "askTool": "off",
+  "webTools": "0",
+  "digest": "nope",
+  "turnTimeoutMin": "-5",
+  "inactivityTimeoutMin": "abc",
+  "readOnly": "maybe",
+  "profile": "../evil",
+  "bridgeTools": "all",
+  "gateMode": "auto"
+}

@@ -1,0 +1,1 @@
+{"jsonrpc":"2.0","id":2,"result":{"sessionId":"conv-abc123","modes":{"currentModeId":"accept-edits"},"models":[{"id":"gemini-3-6-flash-medium","name":"Gemini 3.6 Flash (Medium)"}]}}

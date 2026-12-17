@@ -1,0 +1,6 @@
+{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"conv-abc123","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"Hello "}}}}
+{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"conv-abc123","update":{"sessionUpdate":"agent_thought_chunk","content":{"type":"text","text":"Thinking..."}}}}
+{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"conv-abc123","update":{"sessionUpdate":"tool_call","toolCallId":"t1","title":"Read file","kind":"read","status":"pending","rawInput":{"file_path":"/workspace/README.md"}}}}
+{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"conv-abc123","update":{"sessionUpdate":"tool_call_update","toolCallId":"t1","status":"completed","rawOutput":"ok"}}}
+{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"conv-abc123","update":{"sessionUpdate":"usage_update","used":1234}}}
+{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"conv-abc123","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"world"}}}}

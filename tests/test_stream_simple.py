@@ -1,0 +1,140 @@
+from __future__ import annotations
+import sys, threading, time, unittest
+from pathlib import Path
+from types import SimpleNamespace
+from slices.engine.acp.driver import AcpDriver
+from slices.session.store import SessionStore
+from slices.turn.stream_simple import (build_session_key, create_stream_simple, extract_messages,
+                                       last_user_request)
+from tests.helpers import temp_home
+
+FAKE = str(Path(__file__).parent / "fakes" / "fake_acp_server.py")
+
+
+class RuntimeStub:
+    def __init__(self, tmp, env=None):
+        self.config = SimpleNamespace(defaultModel="gemini-3-8-flash", profile=None, leanAgentOptIn=False,
+                                      acp_usage_estimate="estimate")
+        self.stores = {}
+        self.drivers = {}
+        self.cwd = tmp
+        self.catalog = []
+        self.debug = lambda *a, **k: None
+        self.env = env or {}
+        self.factory_calls = 0
+        self.stores[tmp] = SessionStore(Path(tmp) / "sessions.json")
+
+        def factory(**kw):
+            self.factory_calls += 1
+            env2 = {"FAKE_ACP_MODE": "normal", "FAKE_ACP_USAGE": "exact"}
+            env2.update(self.env)
+            return AcpDriver(bin=sys.executable, binArgs=[FAKE, "acp"], cwd=kw["cwd"],
+                             extraEnv=env2, onActivity=kw["on_activity"], log=lambda *a: None)
+        self.driver_factory = factory
+
+
+def options(**values):
+    return SimpleNamespace(values=values)
+
+
+def model():
+    return {"id": "gemini-3-8-flash", "api": "agy-bridge", "provider": "antigravity",
+            "cost": {"input": 1, "output": 2, "cacheRead": 0, "cacheWrite": 0}}
+
+
+class StreamSimpleTest(unittest.TestCase):
+    def collect(self, stream, timeout=5):
+        end = time.time() + timeout
+        events = []
+        it = stream.events()
+        while time.time() < end:
+            try:
+                events.append(next(it))
+            except StopIteration:
+                return events
+        return events
+
+    def test_extract_helpers(self):
+        messages = [{"role": "user", "content": [{"type": "text", "text": "hi"},
+                                                 {"type": "image", "data": "AAA=", "mimeType": "image/png"}]},
+                    {"role": "assistant", "content": [{"type": "text", "text": "ok"}]}]
+        self.assertEqual(len(extract_messages({"messages": messages})), 2)
+        self.assertEqual(last_user_request(messages)[0], "hi")
+        self.assertEqual(last_user_request(messages)[1], [{"data": "AAA=", "mimeType": "image/png"}])
+
+    def test_stream_simple_events_binding_and_reuse(self):
+        with temp_home() as tmp:
+            rt = RuntimeStub(tmp)
+            cb = create_stream_simple(rt)
+            ctx = {"sessionId": "s-1", "messages": [{"role": "user", "content": [{"type": "text", "text": "Hi"}]}]}
+            stream = cb(model(), ctx, options(sessionId="s-1", cwd=tmp))
+            events = self.collect(stream)
+            kinds = [e["type"] for e in events]
+            self.assertIn("start", kinds); self.assertIn("text_delta", kinds); self.assertIn("done", kinds)
+            text = "".join(e["delta"] for e in events if e["type"] == "text_delta")
+            self.assertEqual(text, "Hello world")
+            done = [e for e in events if e["type"] == "done"][0]["message"]
+            self.assertEqual(done["stopReason"], "stop")
+            self.assertEqual(done["usage"]["input"], 10)
+            self.assertEqual(done["usage"]["output"], 5)
+            self.assertAlmostEqual(done["usage"]["cost"]["input"], 10 / 1_000_000)
+            self.assertEqual(rt.factory_calls, 1)
+            driver = rt.drivers[tmp]
+            self.assertEqual(driver.stats["sessionsCreated"], 1)
+            # binding persisted
+            key = build_session_key(ctx, options(sessionId="s-1"), rt, tmp)
+            store = rt.stores[tmp]
+            rec = store.get(key)
+            self.assertIsNotNone(rec)
+            self.assertEqual(rec["conversationId"], "sess-1")
+            self.assertEqual(rec["engine"], "acp")
+            # second call reuses session
+            ctx2 = {"sessionId": "s-1", "messages": ctx["messages"] + [
+                {"role": "assistant", "content": [{"type": "text", "text": "Hello world"}]},
+                {"role": "user", "content": [{"type": "text", "text": "Followup"}]}]}
+            stream2 = cb(model(), ctx2, options(sessionId="s-1", cwd=tmp))
+            events2 = self.collect(stream2)
+            self.assertTrue(any(e["type"] == "done" for e in events2))
+            self.assertEqual(driver.stats["sessionsCreated"], 1)
+            driver.close()
+
+    def test_error_and_cancellation(self):
+        with temp_home() as tmp:
+            rt = RuntimeStub(tmp, env={"FAKE_ACP_MODE": "hang"})
+            cb = create_stream_simple(rt)
+            sig = threading.Event()
+            ctx = {"sessionId": "s-2", "messages": [{"role": "user", "content": "go"}]}
+            stream = cb(model(), ctx, options(sessionId="s-2", cwd=tmp, signal=sig))
+            threading.Timer(0.15, sig.set).start()
+            events = self.collect(stream)
+            done = [e for e in events if e["type"] == "done"]
+            self.assertTrue(done or events[-1]["type"] == "error")
+            self.assertTrue(any(e["type"] in ("done", "error") for e in events))
+            driver = rt.drivers.get(tmp)
+            if driver: driver.close()
+
+    def test_dead_binding_recovery_clears_store(self):
+        with temp_home() as tmp:
+            rt = RuntimeStub(tmp, env={"FAKE_ACP_LOAD_FAIL": "1"})
+            cb = create_stream_simple(rt)
+            ctx = {"sessionId": "s-3", "messages": [{"role": "user", "content": "Hi"}]}
+            key = build_session_key(ctx, options(sessionId="s-3"), rt, tmp)
+            store = rt.stores.setdefault(tmp, SessionStore())
+            store.set(key, {"conversationId": "dead-conv", "lastStepIdx": -1, "lastMessageCount": 0,
+                            "sync": {"version": 1, "epoch": 0}})
+            stream = cb(model(), ctx, options(sessionId="s-3", cwd=tmp))
+            events = self.collect(stream)
+            text = "".join(e.get("delta", "") for e in events if e["type"] == "text_delta")
+            self.assertEqual(text, "Hello world")
+            # dead binding is replaced by the recovered fresh conversation
+            rec = store.get(key)
+            self.assertIsNotNone(rec)
+            self.assertEqual(rec["conversationId"], "sess-1")
+            driver = rt.drivers.get(tmp)
+            if driver:
+                driver.close()
+                time.sleep(0.1)
+
+
+if __name__ == "__main__":
+    unittest.main()

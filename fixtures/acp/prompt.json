@@ -1,0 +1,1 @@
+{"jsonrpc":"2.0","id":4,"method":"session/prompt","params":{"sessionId":"conv-abc123","prompt":[{"type":"text","text":"Hello"}]}}

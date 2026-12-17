@@ -1,0 +1,1 @@
+{"status":"SUCCESS","command":{"name":"usage","data":{"groups":[{"name":"Gemini","description":"Google account","buckets":[{"id":"5h","name":"5-hour limit","window":"5h","remaining_fraction":0.73,"reset_time":"2026-12-17T19:53:00Z"},{"id":"weekly","name":"Weekly limit","window":"weekly","remaining_fraction":0.41,"reset_time":"2026-12-20T09:10:00Z"}]}]}}}

@@ -1,0 +1,3 @@
+Opening in existing browser session.
+{"event":"init","init":{"conversation_id":"conv-sj-3"}}
+{"event":"result","result":{"status":"SUCCESS","response":"ok"}}

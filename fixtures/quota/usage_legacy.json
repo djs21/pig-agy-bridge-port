@@ -1,0 +1,1 @@
+{"event":"result","result":{"status":"OK","command":{"name":"usage","data":{"groups":[{"name":"Gemini","buckets":[{"name":"5-hour limit","remainingFraction":0.5,"resetTime":"2026-12-17T19:53:00Z"}]}]}}}}
