@@ -1,6 +1,6 @@
 from __future__ import annotations
 import time, unittest
-from slices.tools.background_watch import (CUSTOM_TYPE, UNTRUSTED_BANNER, WATCH_CAP_MS, WATCH_POLL_MS,
+from bridge_slices.tools.background_watch import (CUSTOM_TYPE, UNTRUSTED_BANNER, WATCH_CAP_MS, WATCH_POLL_MS,
     WATCH_QUIET_MS, arm_background_watch, build_task_wake_content, looks_background_native_call,
     make_watch_entries, rearm_plans_from_entries)
 

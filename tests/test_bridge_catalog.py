@@ -2,8 +2,8 @@ from __future__ import annotations
 import json, os, tempfile, unittest
 from unittest import mock
 from pathlib import Path
-from slices.mcp import catalog as c
-from slices.tools.direct_tools import read_direct_tools, resolve_direct_tool_extras
+from bridge_slices.mcp import catalog as c
+from bridge_slices.tools.direct_tools import read_direct_tools, resolve_direct_tool_extras
 
 
 def tool(name, source="extension", path="ext:x", desc=None):

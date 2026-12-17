@@ -2,9 +2,9 @@ from __future__ import annotations
 import os, tempfile, unittest
 from unittest import mock
 from tests.helpers import FakeExt
-from kernel.runtime import Runtime
-from kernel.wiring import wire_extension
-from slices.agent.provider import build_provider_config, resolve_provider_id
+from bridge_kernel.runtime import Runtime
+from bridge_kernel.wiring import wire_extension
+from bridge_slices.agent.provider import build_provider_config, resolve_provider_id
 
 class BootstrapTest(unittest.TestCase):
     def test_provider_id_and_wiring(self):

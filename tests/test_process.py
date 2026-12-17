@@ -1,7 +1,7 @@
 from __future__ import annotations
 import os, sys, tempfile, time, unittest
 from pathlib import Path
-from kernel.process import is_pid_alive, kill_process_tree, run_bounded, spawn_detached, terminate_process, wait_for_pid_exit, sweep_stale_paths
+from bridge_kernel.process import is_pid_alive, kill_process_tree, run_bounded, spawn_detached, terminate_process, wait_for_pid_exit, sweep_stale_paths
 
 
 class ProcessTest(unittest.TestCase):

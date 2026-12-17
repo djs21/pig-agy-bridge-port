@@ -1,9 +1,9 @@
 from __future__ import annotations
 import os, tempfile, threading, time, unittest
 from pathlib import Path
-from slices.turn import parked_turn
-from slices.turn.compaction_preempt import preempt_parked_turn_for_compaction, turn_blocked_on_pi
-from slices.turn.roundtrip import ToolRoundTrips
+from bridge_slices.turn import parked_turn
+from bridge_slices.turn.compaction_preempt import preempt_parked_turn_for_compaction, turn_blocked_on_pi
+from bridge_slices.turn.roundtrip import ToolRoundTrips
 
 
 class ParkedTurnTest(unittest.TestCase):

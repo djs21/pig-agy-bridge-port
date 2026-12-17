@@ -1,7 +1,7 @@
 # Laporan akhir migrasi pig-agy-bridge (TS → Python PiG extension)
 
 ## Status
-- Seluruh fase migrasi selesai; cutover `extension.py → kernel/bootstrap.py → kernel/wiring.py`.
+- Seluruh fase migrasi selesai; cutover `extension.py → bridge_kernel/bootstrap.py → bridge_kernel/wiring.py`.
 - Provider PiG terdaftar via `register_provider` memakai `PI_AGY_PROVIDER_ID` (default `antigravity`),
   model catalog dipetakan ke format Pi (`api: agy-bridge`, `baseUrl: agy-bridge://antigravity`).
 - Command `/agy` + `/agy-stop`, AskAntigravity, web tools, skills (`activate_skill`), MCP loopback,

@@ -1,7 +1,7 @@
 from __future__ import annotations
 import json, unittest, urllib.error, urllib.request
-from slices.mcp.protocol import McpProtocol
-from slices.mcp.server import MAX_REQUEST_BODY_BYTES, McpHttpServer, start_mcp_server
+from bridge_slices.mcp.protocol import McpProtocol
+from bridge_slices.mcp.server import MAX_REQUEST_BODY_BYTES, McpHttpServer, start_mcp_server
 
 
 class ProtocolTest(unittest.TestCase):

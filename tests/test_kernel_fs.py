@@ -1,8 +1,8 @@
 from __future__ import annotations
 import os, tempfile, threading, time, unittest
 from pathlib import Path
-from kernel import io
-from kernel.locks import dialog_lock, file_lock
+from bridge_kernel import io
+from bridge_kernel.locks import dialog_lock, file_lock
 
 
 class IoTest(unittest.TestCase):

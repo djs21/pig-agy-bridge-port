@@ -1,8 +1,8 @@
 from __future__ import annotations
 import json, os, tempfile, time, unittest
 from pathlib import Path
-from slices.engine.stream_json.settings import ensure_queued_messages_in_file, QUEUED_MESSAGES_SEND_IMMEDIATELY
-from slices.engine.stream_json.sysprompt import (PI_DOCS_INDEX_PREFIX, PI_OPENING, carrier_scrub_info,
+from bridge_slices.engine.stream_json.settings import ensure_queued_messages_in_file, QUEUED_MESSAGES_SEND_IMMEDIATELY
+from bridge_slices.engine.stream_json.sysprompt import (PI_DOCS_INDEX_PREFIX, PI_OPENING, carrier_scrub_info,
     carrier_safe_body, reset_sysprompt_agent_for_tests, stage_sysprompt_agent, sweep_stale_agents,
     sysprompt_agent_md, sysprompt_agents_root)
 

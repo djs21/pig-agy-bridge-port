@@ -1,9 +1,9 @@
 from __future__ import annotations
 import json, os, sys, tempfile, time, unittest
 from pathlib import Path
-from kernel.process import kill_process_tree
-from slices.engine.stream_json.driver import StreamJsonDriver, build_stream_json_args, parse_stream_line, usage_from_stream
-from slices.engine.types import TurnRequest
+from bridge_kernel.process import kill_process_tree
+from bridge_slices.engine.stream_json.driver import StreamJsonDriver, build_stream_json_args, parse_stream_line, usage_from_stream
+from bridge_slices.engine.types import TurnRequest
 
 FAKE = str(Path(__file__).parent / "fakes" / "fake_stream_json.py")
 

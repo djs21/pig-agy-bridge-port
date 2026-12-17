@@ -1,11 +1,11 @@
 from __future__ import annotations
 import json, pathlib, unittest
-from slices.engine.acp.events import TextAccumulator, frame_carries_usage, map_stop_reason, map_update
-from slices.engine.acp.frame_pack import HISTORY_URI
-from slices.engine.acp.jsonrpc import JsonRpcSession
-from slices.engine.frame_guard import is_known_noise_line, strip_glued_noise
-from slices.engine.stream_json.driver import parse_stream_line, usage_from_stream
-from slices.mcp.protocol import SERVER_NAME, SERVER_VERSION, McpProtocol, jsonrpc_result, text_content
+from bridge_slices.engine.acp.events import TextAccumulator, frame_carries_usage, map_stop_reason, map_update
+from bridge_slices.engine.acp.frame_pack import HISTORY_URI
+from bridge_slices.engine.acp.jsonrpc import JsonRpcSession
+from bridge_slices.engine.frame_guard import is_known_noise_line, strip_glued_noise
+from bridge_slices.engine.stream_json.driver import parse_stream_line, usage_from_stream
+from bridge_slices.mcp.protocol import SERVER_NAME, SERVER_VERSION, McpProtocol, jsonrpc_result, text_content
 
 FIX = pathlib.Path(__file__).parent.parent / "fixtures"
 

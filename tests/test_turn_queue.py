@@ -1,6 +1,6 @@
 from __future__ import annotations
 import threading, time, unittest
-from slices.turn.queue import TurnQueue, ensure_queued_message_defaults
+from bridge_slices.turn.queue import TurnQueue, ensure_queued_message_defaults
 
 
 class QueueTest(unittest.TestCase):

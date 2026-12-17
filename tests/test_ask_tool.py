@@ -1,12 +1,12 @@
 from __future__ import annotations
 import json, os, stat, sys, tempfile, textwrap, time, unittest
 from pathlib import Path
-from kernel.config.load import load_config
-from kernel.runtime import Runtime
-from slices.tools.ask_runner import (ASK_AGENT_PREFIX, BackgroundAskRegistry, CONV_ID_RE, REVIEWER_GUARD,
+from bridge_kernel.config.load import load_config
+from bridge_kernel.runtime import Runtime
+from bridge_slices.tools.ask_runner import (ASK_AGENT_PREFIX, BackgroundAskRegistry, CONV_ID_RE, REVIEWER_GUARD,
     ask_agents_root, build_agy_args, build_final_prompt, cleanup_reviewer_agent, effective_skip_permissions,
     execute_ask_antigravity, resolve_ask_model, reviewer_agent_md, shape_final_text, stage_reviewer_agent)
-from slices.tools.ask_tool import ASK_TOOL_NAMES, ask_tool_schema, register_ask_tool, validate_ask_params
+from bridge_slices.tools.ask_tool import ASK_TOOL_NAMES, ask_tool_schema, register_ask_tool, validate_ask_params
 
 FAKE = r'''#!/usr/bin/env python3
 import os, signal, sys, time

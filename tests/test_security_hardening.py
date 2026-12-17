@@ -2,13 +2,13 @@ from __future__ import annotations
 import http.client, json, os, tempfile, threading, time, unittest
 from pathlib import Path
 from unittest import mock
-from kernel.io import atomic_write_json, atomic_write_text
-from kernel.redact import SECRET_KEY_RE, redact_text
-from kernel.process import kill_process_tree, spawn_detached
-from slices.mcp.server import start_mcp_server
-from slices.engine.stream_json.driver import build_stream_json_args
-from slices.approval.gate import create_shadow_tool, make_gate_policy
-from slices.mcp.registration import acquire_bridge_suppression, read_global_mcp_config, set_bridge_entries_disabled
+from bridge_kernel.io import atomic_write_json, atomic_write_text
+from bridge_kernel.redact import SECRET_KEY_RE, redact_text
+from bridge_kernel.process import kill_process_tree, spawn_detached
+from bridge_slices.mcp.server import start_mcp_server
+from bridge_slices.engine.stream_json.driver import build_stream_json_args
+from bridge_slices.approval.gate import create_shadow_tool, make_gate_policy
+from bridge_slices.mcp.registration import acquire_bridge_suppression, read_global_mcp_config, set_bridge_entries_disabled
 
 class SecurityHardeningTest(unittest.TestCase):
     def test_redaction_patterns(self):
@@ -40,7 +40,7 @@ class SecurityHardeningTest(unittest.TestCase):
             self.assertEqual(json.loads(f.read_text()), {"x": 1})
             # mcp config tolerant read corrupt refuses
             bad = Path(tmp) / "bad.json"; bad.write_text("{bad")
-            from slices.mcp.registration import _read_config
+            from bridge_slices.mcp.registration import _read_config
             ok, cfg, err = _read_config(bad)
             self.assertFalse(ok); self.assertEqual(cfg, {"mcpServers": {}}); self.assertIn("not valid JSON", err)
             # suppression roundtrip file mode
@@ -111,7 +111,7 @@ class SecurityHardeningTest(unittest.TestCase):
                 try: s.close()
                 except Exception: pass
         # stream-json args never pass shell strings; leading dash model not introduced by builder
-        args = build_stream_json_args(__import__("slices.engine.types", fromlist=["TurnRequest"]).TurnRequest(
+        args = build_stream_json_args(__import__("bridge_slices.engine.types", fromlist=["TurnRequest"]).TurnRequest(
             cwd="/w", model="gemini-3.8-flash", prompt="x"))
         self.assertIsInstance(args, list)
         # gate fail-closed on forged ticket even allow policy
@@ -126,13 +126,13 @@ class SecurityHardeningTest(unittest.TestCase):
             shadow2["execute"]("id", {"__agyGate": True, "__agyTicket": "ok"})
 
     def test_network_boundary_and_config_paths(self):
-        from slices.mcp import server as srv
+        from bridge_slices.mcp import server as srv
         import inspect
         src = inspect.getsource(srv)
         self.assertIn("127.0.0.1", src)
         self.assertIn("compare_digest", src)
         self.assertNotIn("0.0.0.0", src)
-        from slices.turn import stream_simple
+        from bridge_slices.turn import stream_simple
         self.assertNotIn("shell=True", inspect.getsource(spawn_detached) or "")
         import subprocess
         self.assertIn("shell=False", inspect.getsource(subprocess) or "") if False else None

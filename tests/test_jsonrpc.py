@@ -1,6 +1,6 @@
 from __future__ import annotations
 import json, threading, time, unittest
-from slices.engine.acp.jsonrpc import (
+from bridge_slices.engine.acp.jsonrpc import (
     JsonRpcResponseError, JsonRpcSession, JsonRpcTimeoutError,
 )
 

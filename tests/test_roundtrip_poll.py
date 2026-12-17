@@ -1,7 +1,7 @@
 from __future__ import annotations
 import threading, time, unittest
-from slices.turn.roundtrip import ToolRoundTrips
-from slices.turn.poll_fold import PollRunFolder
+from bridge_slices.turn.roundtrip import ToolRoundTrips
+from bridge_slices.turn.poll_fold import PollRunFolder
 
 
 class RoundTripTest(unittest.TestCase):

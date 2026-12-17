@@ -12,19 +12,19 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from slices.approval.detect import KNOWN_GATE_PACKAGES  # noqa: E402
-from slices.approval.gate import GATE_MARKER, map_native_to_shadow  # noqa: E402
-from slices.approval.hook import GATED_AGY_TOOLS, GATE_GROUP_PREFIX, HOOK_GROUP  # noqa: E402
-from slices.engine.acp.frame_pack import (FRAME_MARGIN_BYTES, HISTORY_URI,  # noqa: E402
+from bridge_slices.approval.detect import KNOWN_GATE_PACKAGES  # noqa: E402
+from bridge_slices.approval.gate import GATE_MARKER, map_native_to_shadow  # noqa: E402
+from bridge_slices.approval.hook import GATED_AGY_TOOLS, GATE_GROUP_PREFIX, HOOK_GROUP  # noqa: E402
+from bridge_slices.engine.acp.frame_pack import (FRAME_MARGIN_BYTES, HISTORY_URI,  # noqa: E402
                                           OUTBOUND_FRAME_BUDGET_BYTES)
-from slices.engine.stream_json.settings import QUEUED_MESSAGES_SEND_IMMEDIATELY  # noqa: E402
-from slices.engine.stream_json.sysprompt import SYS_AGENT_PREFIX  # noqa: E402
-from slices.tools.background_watch import (CUSTOM_TYPE, WATCH_CAP_MS, WATCH_POLL_MS,  # noqa: E402
+from bridge_slices.engine.stream_json.settings import QUEUED_MESSAGES_SEND_IMMEDIATELY  # noqa: E402
+from bridge_slices.engine.stream_json.sysprompt import SYS_AGENT_PREFIX  # noqa: E402
+from bridge_slices.tools.background_watch import (CUSTOM_TYPE, WATCH_CAP_MS, WATCH_POLL_MS,  # noqa: E402
                                            WATCH_QUIET_MS)
-from slices.tools.lean_agent import COMPACT_RETURN_SENTENCE, DIRECT_TOOL_NAMES, LEAN_AGENT_NAME  # noqa: E402
-from slices.tools.skills import ACTIVATE_SKILL_TOOL_NAME  # noqa: E402
-from slices.tools.web_tools import DEADLINE_MS, MAX_OUTPUT_BYTES, MAX_QUERY_CHARS, WEB_AGENT_PREFIX  # noqa: E402
-from slices.turn.compaction_preempt import COMPACTION_PREEMPT_CAUSE, DEFAULT_CLOSE_TIMEOUT_MS  # noqa: E402
+from bridge_slices.tools.lean_agent import COMPACT_RETURN_SENTENCE, DIRECT_TOOL_NAMES, LEAN_AGENT_NAME  # noqa: E402
+from bridge_slices.tools.skills import ACTIVATE_SKILL_TOOL_NAME  # noqa: E402
+from bridge_slices.tools.web_tools import DEADLINE_MS, MAX_OUTPUT_BYTES, MAX_QUERY_CHARS, WEB_AGENT_PREFIX  # noqa: E402
+from bridge_slices.turn.compaction_preempt import COMPACTION_PREEMPT_CAUSE, DEFAULT_CLOSE_TIMEOUT_MS  # noqa: E402
 
 
 def _parse_ts_value(rest: str):

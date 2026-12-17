@@ -7,7 +7,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 EXCLUDE_PARTS = {"tests", "__pycache__", ".git", ".sbeads", "fixtures"}
 
 def production_files(root: pathlib.Path):
-    for base in ("extension.py", "kernel", "slices"):
+    for base in ("extension.py", "bridge_kernel", "bridge_slices"):
         p = root / base
         if p.is_file():
             yield p

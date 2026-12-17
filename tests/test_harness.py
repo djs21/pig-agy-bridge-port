@@ -1,7 +1,7 @@
 from __future__ import annotations
 import unittest
 from tests.helpers import FakeCtx, FakeExt, fixture_json
-from kernel.runtime import get_session_id, get_cwd, notify
+from bridge_kernel.runtime import get_session_id, get_cwd, notify
 
 
 class HarnessTest(unittest.TestCase):

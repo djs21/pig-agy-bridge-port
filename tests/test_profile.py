@@ -1,10 +1,10 @@
 from __future__ import annotations
 import json, os, tempfile, unittest
 from pathlib import Path
-from kernel.config.load import load_config
-from kernel.config.models import Config
-from slices.profile import paths, switch
-from slices.session.binding import rotate_session_on_compaction, session_key
+from bridge_kernel.config.load import load_config
+from bridge_kernel.config.models import Config
+from bridge_slices.profile import paths, switch
+from bridge_slices.session.binding import rotate_session_on_compaction, session_key
 
 
 class ProfilePathsTest(unittest.TestCase):

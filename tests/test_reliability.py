@@ -2,14 +2,14 @@ from __future__ import annotations
 import json, os, tempfile, threading, time, unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from kernel.process import spawn_detached
-from kernel.runtime import Runtime
-from slices.engine.stream_json.driver import StreamJsonDriver
-from slices.engine.types import TurnRequest
-from slices.mcp.protocol import McpProtocol, text_content
-from slices.mcp.server import start_mcp_server
-from slices.session.store import SessionStore
-from slices.tools.web_tools import run_web_agent, sweep_stale_web_agents
+from bridge_kernel.process import spawn_detached
+from bridge_kernel.runtime import Runtime
+from bridge_slices.engine.stream_json.driver import StreamJsonDriver
+from bridge_slices.engine.types import TurnRequest
+from bridge_slices.mcp.protocol import McpProtocol, text_content
+from bridge_slices.mcp.server import start_mcp_server
+from bridge_slices.session.store import SessionStore
+from bridge_slices.tools.web_tools import run_web_agent, sweep_stale_web_agents
 
 FAKE_SJ = str(Path(__file__).parent / "fakes" / "fake_stream_json.py")
 FAKE_WEB = Path(__file__).parent / "fakes" / "fake_web_soak.py"
@@ -40,7 +40,7 @@ class ReliabilityTest(unittest.TestCase):
             self.assertTrue(all(s == "OK" and r == "Hello world" and c == "conv-fake-1" for s, r, c in outs))
 
     def test_concurrent_mcp_and_queue_ordering(self):
-        from slices.turn.queue import TurnQueue
+        from bridge_slices.turn.queue import TurnQueue
         q = TurnQueue()
         order = []
         def job(i):

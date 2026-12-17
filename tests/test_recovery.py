@@ -1,9 +1,9 @@
 from __future__ import annotations
 import tempfile, unittest
 from pathlib import Path
-from slices.session.store import SessionStore
-from slices.turn import recovery as r
-from slices.turn.roundtrip import ToolRoundTrips
+from bridge_slices.session.store import SessionStore
+from bridge_slices.turn import recovery as r
+from bridge_slices.turn.roundtrip import ToolRoundTrips
 
 
 class RecoveryTest(unittest.TestCase):

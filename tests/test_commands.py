@@ -2,10 +2,10 @@ from __future__ import annotations
 import json, os, tempfile, unittest
 from pathlib import Path
 from unittest import mock
-from kernel.runtime import Runtime
-from slices.commands.parser import parse_command_args, parse_stop_args
-from slices.commands.router import (dispatch_command, dispatch_stop_command, register_agy_command)
-from slices.tui import picker
+from bridge_kernel.runtime import Runtime
+from bridge_slices.commands.parser import parse_command_args, parse_stop_args
+from bridge_slices.commands.router import (dispatch_command, dispatch_stop_command, register_agy_command)
+from bridge_slices.tui import picker
 
 
 class Ctx:
@@ -177,8 +177,8 @@ class CommandsTest(unittest.TestCase):
         live = self.run_cmd("doctor --live")
         self.assertTrue(live["ok"])
         # clear stores and drivers
-        from slices.session.store import SessionStore
-        from slices.turn.tool_bridge import ToolRoundTrips
+        from bridge_slices.session.store import SessionStore
+        from bridge_slices.turn.tool_bridge import ToolRoundTrips
         store = SessionStore(Path(self.tmp.name) / "s.json"); store.set("a", {"conversationId": "c"})
         closed = []
         class D:
@@ -196,7 +196,7 @@ class CommandsTest(unittest.TestCase):
         res = dispatch_stop_command(self.rt, "nomatch")
         self.assertIn("No active", res["message"])
         ctx = Ctx(ui=False)
-        from kernel.runtime import Runtime as R
+        from bridge_kernel.runtime import Runtime as R
         rt2 = Runtime(ext=None); rt2.load_config()
         picker.refresh_status(ctx, rt2)
         self.assertEqual(picker.status_key_text(rt2), None)

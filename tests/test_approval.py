@@ -1,10 +1,10 @@
 from __future__ import annotations
 import json, os, tempfile, time, unittest
 from pathlib import Path
-from slices.approval.detect import KNOWN_GATE_PACKAGES, detect_permission_gate_extensions, resolve_gate_mode
-from slices.approval.gate import (GATE_MARKER, MARKER_FIELDS, TicketRegistry, create_shadow_tool, make_gate_policy,
+from bridge_slices.approval.detect import KNOWN_GATE_PACKAGES, detect_permission_gate_extensions, resolve_gate_mode
+from bridge_slices.approval.gate import (GATE_MARKER, MARKER_FIELDS, TicketRegistry, create_shadow_tool, make_gate_policy,
     map_native_to_shadow, strip_marker_fields, with_gate_marker_schema)
-from slices.approval.hook import (GATED_AGY_TOOLS, GATED_AGY_TOOL_SET, GATE_GROUP_PREFIX, HOOK_GROUP, build_gate_group,
+from bridge_slices.approval.hook import (GATED_AGY_TOOLS, GATED_AGY_TOOL_SET, GATE_GROUP_PREFIX, HOOK_GROUP, build_gate_group,
     gate_group_key, gate_group_pid, gate_hooks_staged, hook_script_source, merge_gate_group_into_acp_home, pid_alive,
     remove_gate_hooks, stage_gate_hooks, staged_timeout_seconds, sweep_workspace_gate_groups)
 

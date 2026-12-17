@@ -28,8 +28,8 @@ tool delegation, approval gate, dan fallback `stream-json`.
 
 ```text
 extension.py          # entry point PiG: new_extension() -> pig_sdk.Extension
-kernel/               # paths, config, runtime, wiring, process, io, logging, redaction
-slices/               # fitur domain: engine, session, turn, mcp, tools, approval, agent, commands, tui
+bridge_kernel/               # paths, config, runtime, wiring, process, io, logging, redaction
+bridge_slices/               # fitur domain: engine, session, turn, mcp, tools, approval, agent, commands, tui
 fixtures/             # fixture protokol/config offline
 scripts/              # check.sh, loc_guard.py, parity_check.py, smoke_live.py
 tests/                # unit/integration offline (unittest stdlib)

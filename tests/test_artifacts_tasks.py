@@ -2,14 +2,14 @@ from __future__ import annotations
 import json, os, tempfile, unittest
 from pathlib import Path
 from unittest import mock
-from kernel.paths import agy_conversation_dir
-from kernel.runtime import Runtime
-from slices.tools.artifacts import (artifact_items, artifact_open_command, contained_in, human_bytes,
+from bridge_kernel.paths import agy_conversation_dir
+from bridge_kernel.runtime import Runtime
+from bridge_slices.tools.artifacts import (artifact_items, artifact_open_command, contained_in, human_bytes,
     is_skipped_name, list_agy_artifacts, media_type_for)
-from slices.tools.tasks import (MAX_TASKS, TASK_TAIL_BYTES, list_agy_tasks, native_owners, parse_lsof_owners,
+from bridge_slices.tools.tasks import (MAX_TASKS, TASK_TAIL_BYTES, list_agy_tasks, native_owners, parse_lsof_owners,
     scan_agy_tasks, scan_proc_fd, tail_agy_task_log, task_items)
-from slices.commands.router import dispatch_command
-from slices.tui.browsers import artifacts_browser_dispatch, show_artifacts_browser, show_tasks_browser, tasks_browser_dispatch
+from bridge_slices.commands.router import dispatch_command
+from bridge_slices.tui.browsers import artifacts_browser_dispatch, show_artifacts_browser, show_tasks_browser, tasks_browser_dispatch
 
 
 class ArtifactsTasksTest(unittest.TestCase):
@@ -189,7 +189,7 @@ class ArtifactsTasksTest(unittest.TestCase):
         with mock.patch("subprocess.Popen") as popen:
             res = dispatch_command(self.rt, "artifacts open 0")
             self.assertTrue(res["ok"]); popen.assert_called_once()
-        with mock.patch("slices.tools.artifacts.artifact_open_command", return_value=None):
+        with mock.patch("bridge_slices.tools.artifacts.artifact_open_command", return_value=None):
             res = dispatch_command(self.rt, "artifacts open 0")
             self.assertFalse(res["ok"]); self.assertIn("path:", res["message"])
         # no active conv
