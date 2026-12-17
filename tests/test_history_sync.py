@@ -1,8 +1,8 @@
 from __future__ import annotations
 import base64, unittest
-from bridge_slices.session import history_projection as hp, history_sync as hs
-from bridge_slices.engine.acp.history_sync import AcpHistorySync
-from bridge_slices.engine.acp.frame_pack import HISTORY_URI
+from pabp_slices.session import history_projection as hp, history_sync as hs
+from pabp_slices.engine.acp.history_sync import AcpHistorySync
+from pabp_slices.engine.acp.frame_pack import HISTORY_URI
 
 IMG = base64.b64encode(b"fakepng").decode()
 

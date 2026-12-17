@@ -2,9 +2,9 @@ from __future__ import annotations
 import sys, threading, time, unittest
 from pathlib import Path
 from types import SimpleNamespace
-from bridge_slices.engine.acp.driver import AcpDriver
-from bridge_slices.session.store import SessionStore
-from bridge_slices.turn.stream_simple import (build_session_key, create_stream_simple, extract_messages,
+from pabp_slices.engine.acp.driver import AcpDriver
+from pabp_slices.session.store import SessionStore
+from pabp_slices.turn.stream_simple import (build_session_key, create_stream_simple, extract_messages,
                                        last_user_request)
 from tests.helpers import temp_home
 

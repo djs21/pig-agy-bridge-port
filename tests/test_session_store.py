@@ -1,8 +1,8 @@
 from __future__ import annotations
 import json, tempfile, threading, unittest
 from pathlib import Path
-from bridge_slices.session.store import SessionStore, normalize_record
-from bridge_slices.session.binding import session_key, rotate_session_on_compaction
+from pabp_slices.session.store import SessionStore, normalize_record
+from pabp_slices.session.binding import session_key, rotate_session_on_compaction
 
 
 class StoreTest(unittest.TestCase):

@@ -1,7 +1,7 @@
 from __future__ import annotations
 import json, os, sys, tempfile, time, unittest
 from pathlib import Path
-from bridge_slices.models import cache, catalog
+from pabp_slices.models import cache, catalog
 
 
 class ModelsTest(unittest.TestCase):

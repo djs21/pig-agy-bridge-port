@@ -1,6 +1,6 @@
 # Security & filesystem hardening audit
 
-Scope: Python port of pig-agy-bridge (`extension.py`, `bridge_kernel/`, `bridge_slices/`).
+Scope: Python port of pig-agy-bridge (`extension.py`, `pabp_kernel/`, `pabp_slices/`).
 
 ## Auth / network / process boundary
 - MCP bridge HTTP server binds `127.0.0.1` only on an ephemeral port under `/mcp`.

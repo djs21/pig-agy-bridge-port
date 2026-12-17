@@ -10,7 +10,7 @@ if _HERE not in sys.path:
 
 import pig_sdk  # noqa: E402
 
-from bridge_kernel.bootstrap import create_extension  # noqa: E402
+from pabp_kernel.bootstrap import create_extension  # noqa: E402
 
 EXTENSION_NAME = "pig-agy-bridge"
 

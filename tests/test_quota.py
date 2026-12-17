@@ -2,7 +2,7 @@ from __future__ import annotations
 import json, tempfile, unittest
 from datetime import datetime, timezone
 from pathlib import Path
-from bridge_slices.profile import quota, usage
+from pabp_slices.profile import quota, usage
 from tests.helpers import fixture
 
 

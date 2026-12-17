@@ -1,8 +1,8 @@
 from __future__ import annotations
 import json, os, tempfile, unittest
 from pathlib import Path
-from bridge_kernel.config.load import config_warnings_message, load_config, save_config, migrate_stale_digest_default, remove_legacy_acp_bin
-from bridge_kernel.config.models import parse_boolish_literal, parse_cap_minutes
+from pabp_kernel.config.load import config_warnings_message, load_config, save_config, migrate_stale_digest_default, remove_legacy_acp_bin
+from pabp_kernel.config.models import parse_boolish_literal, parse_cap_minutes
 from tests.helpers import fixture
 
 
@@ -111,7 +111,7 @@ class ConfigTest(unittest.TestCase):
             self.assertFalse(migrate_stale_digest_default(p, env={"AGY_DIGEST": "off"}))
 
     def test_config_warning_exposed_on_runtime(self):
-        from bridge_kernel.runtime import Runtime
+        from pabp_kernel.runtime import Runtime
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "config.json"
             p.write_text(fixture("config", "invalid.json").read_text())

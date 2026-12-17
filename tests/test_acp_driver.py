@@ -1,8 +1,8 @@
 from __future__ import annotations
 import os, sys, threading, time, unittest
 from pathlib import Path
-from bridge_slices.engine.acp.driver import AcpDriver, acp_mode
-from bridge_slices.engine.types import TurnRequest
+from pabp_slices.engine.acp.driver import AcpDriver, acp_mode
+from pabp_slices.engine.types import TurnRequest
 
 FAKE = str(Path(__file__).parent / "fakes" / "fake_acp_server.py")
 

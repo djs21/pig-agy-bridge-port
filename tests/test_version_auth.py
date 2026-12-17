@@ -1,7 +1,7 @@
 from __future__ import annotations
 import os, tempfile, unittest
 from pathlib import Path
-from bridge_slices.profile import account, auth_state, install, version
+from pabp_slices.profile import account, auth_state, install, version
 from tests.helpers import fixture
 
 

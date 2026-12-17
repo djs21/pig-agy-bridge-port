@@ -1,6 +1,6 @@
 from __future__ import annotations
 import unittest
-from bridge_slices.turn.model_resolver import (apply_session_config, available_efforts, resolve_effort,
+from pabp_slices.turn.model_resolver import (apply_session_config, available_efforts, resolve_effort,
                                         resolve_model, resolve_request)
 
 CATALOG = [

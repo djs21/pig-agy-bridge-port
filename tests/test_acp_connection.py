@@ -2,9 +2,9 @@ from __future__ import annotations
 import json, os, sys, tempfile, time, unittest
 from pathlib import Path
 from unittest import mock
-from bridge_slices.engine.acp.connection import AcpConnection, AcpAuthError
-from bridge_slices.engine.acp import home, setup
-from bridge_slices.mcp import registration
+from pabp_slices.engine.acp.connection import AcpConnection, AcpAuthError
+from pabp_slices.engine.acp import home, setup
+from pabp_slices.mcp import registration
 from tests.helpers import fixture, temp_home
 
 FAKE = str(Path(__file__).parent / "fakes" / "fake_acp_server.py")

@@ -1,7 +1,7 @@
 from __future__ import annotations
 import os, tempfile, unittest
 from pathlib import Path
-from bridge_slices.tools.skills import (ACTIVATE_SKILL_TOOL_NAME, CONFIG_DIR_NAME, MAX_DEPTH, activate_skill_schema,
+from pabp_slices.tools.skills import (ACTIVATE_SKILL_TOOL_NAME, CONFIG_DIR_NAME, MAX_DEPTH, activate_skill_schema,
     activate_skill_tool, catalog_summary, find_skill_by_name, is_trusted_skill, parse_frontmatter, read_skill_body,
     register_activate_skill, scan_skills, skill_locations)
 

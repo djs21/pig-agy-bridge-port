@@ -1,8 +1,8 @@
 from __future__ import annotations
 import os, tempfile, time, unittest
 from pathlib import Path
-from bridge_kernel.config.load import load_config
-from bridge_slices.tools.web_tools import (ALLOWED_TOOLS, DEADLINE_MS, MAX_OUTPUT_BYTES, MAX_QUERY_CHARS, QUOTA_NOTE,
+from pabp_kernel.config.load import load_config
+from pabp_slices.tools.web_tools import (ALLOWED_TOOLS, DEADLINE_MS, MAX_OUTPUT_BYTES, MAX_QUERY_CHARS, QUOTA_NOTE,
     WEB_AGENT_PREFIX, register_web_tools, run_web_agent, sweep_stale_web_agents, validate_url, validate_web_query,
     web_agent_md, web_tool_schemas)
 

@@ -1,7 +1,7 @@
 from __future__ import annotations
 import os, tempfile, unittest
 from pathlib import Path
-from bridge_kernel import paths
+from pabp_kernel import paths
 
 
 class PathsTest(unittest.TestCase):

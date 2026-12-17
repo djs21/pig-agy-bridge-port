@@ -2,7 +2,7 @@ from __future__ import annotations
 import base64, os, tempfile, time, unittest
 from pathlib import Path
 from unittest import mock
-from bridge_slices.turn import prompt, images
+from pabp_slices.turn import prompt, images
 
 
 class PromptTest(unittest.TestCase):

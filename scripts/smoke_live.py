@@ -19,8 +19,8 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from bridge_kernel.redact import redact_text  # noqa: E402
-from bridge_slices.profile.paths import resolve_agy_binary  # noqa: E402
+from pabp_kernel.redact import redact_text  # noqa: E402
+from pabp_slices.profile.paths import resolve_agy_binary  # noqa: E402
 
 
 def main(argv: list[str]) -> int:

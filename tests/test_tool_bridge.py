@@ -1,8 +1,8 @@
 from __future__ import annotations
 import threading, time, unittest
-from bridge_slices.turn import tool_bridge as tb
-from bridge_slices.turn.roundtrip import ToolRoundTrips
-from bridge_slices.turn.stream_adapter import StreamEmitter
+from pabp_slices.turn import tool_bridge as tb
+from pabp_slices.turn.roundtrip import ToolRoundTrips
+from pabp_slices.turn.stream_adapter import StreamEmitter
 
 
 class FakeStream:

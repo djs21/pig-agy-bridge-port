@@ -2,8 +2,8 @@ from __future__ import annotations
 import json, os, tempfile, unittest
 from datetime import datetime
 from pathlib import Path
-from bridge_kernel.logging import DailyLogger, scrub_value
-from bridge_kernel.redact import redact_text
+from pabp_kernel.logging import DailyLogger, scrub_value
+from pabp_kernel.redact import redact_text
 
 
 class LoggingTest(unittest.TestCase):

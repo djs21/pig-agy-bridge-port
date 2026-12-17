@@ -1,7 +1,7 @@
 from __future__ import annotations
 import json, unittest
-from bridge_slices.engine.acp import events, frame_pack, usage, usage_estimate
-from bridge_slices.engine.stream_json.sanitizer import StreamSanitizer, sanitize_system_message
+from pabp_slices.engine.acp import events, frame_pack, usage, usage_estimate
+from pabp_slices.engine.stream_json.sanitizer import StreamSanitizer, sanitize_system_message
 from tests.helpers import fixture
 
 

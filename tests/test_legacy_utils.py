@@ -1,12 +1,12 @@
 from __future__ import annotations
 import json, os, tempfile, time, unittest
 from pathlib import Path
-from bridge_slices.tools.patch_cleanup import (ALL_SITES, ENTRY_REDIRECT, PACKAGE_NAME, PATCH_FILES, apply_patch,
+from pabp_slices.tools.patch_cleanup import (ALL_SITES, ENTRY_REDIRECT, PACKAGE_NAME, PATCH_FILES, apply_patch,
     atomic_write, find_pi_root, list_sites, patch_backup_dir, patch_status, restore_patch,
     session_start_patch_action, verify_root)
-from bridge_slices.tools.lean_agent import (COMPACT_RETURN_SENTENCE, DIRECT_TOOL_NAMES, LEAN_AGENT_NAME, lean_agent_body,
+from pabp_slices.tools.lean_agent import (COMPACT_RETURN_SENTENCE, DIRECT_TOOL_NAMES, LEAN_AGENT_NAME, lean_agent_body,
     lean_agent_md, stage_lean_agent_in_home)
-from bridge_slices.tools.roster import (EXECUTOR_NOTICE_MAX_CHARS, SubagentRoster, detect_executor_notice,
+from pabp_slices.tools.roster import (EXECUTOR_NOTICE_MAX_CHARS, SubagentRoster, detect_executor_notice,
     executor_error_message, format_subagent_roster)
 
 
