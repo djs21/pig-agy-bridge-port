@@ -63,8 +63,17 @@ def dispatch_stop_command(runtime: Any, raw_args: str | None, ctx: Any = None) -
 
 def register_agy_command(ext: Any, runtime: Any, ctx_provider: Callable[[], Any] | None = None) -> None:
     """Register /agy and /agy-stop on the PiG extension."""
-    def on_agy(args: str, ctx: Any = None) -> Any:
-        result = dispatch_command(runtime, args, ctx)
+    def _normalize(ctx: Any, args: Any) -> tuple[Any, Any]:
+        # PiG SDK invokes command handlers as handler(ctx, args). Keep accepting
+        # the legacy (args, ctx) order used by older fakes/tests.
+        if isinstance(ctx, str) or ctx is None:
+            if not isinstance(args, str):
+                return args, ctx or ""
+        return ctx, args
+
+    def on_agy(ctx: Any, args: Any = "") -> Any:
+        ctx, args = _normalize(ctx, args)
+        result = dispatch_command(runtime, args or "", ctx)
         if ctx is not None and callable(getattr(ctx, "notify", None)):
             try:
                 ctx.notify(result["message"], "info" if result.get("ok") else "error")
@@ -72,8 +81,9 @@ def register_agy_command(ext: Any, runtime: Any, ctx_provider: Callable[[], Any]
                 pass
         return result["message"]
 
-    def on_agy_stop(args: str, ctx: Any = None) -> Any:
-        result = dispatch_stop_command(runtime, args, ctx)
+    def on_agy_stop(ctx: Any, args: Any = "") -> Any:
+        ctx, args = _normalize(ctx, args)
+        result = dispatch_stop_command(runtime, args or "", ctx)
         if ctx is not None and callable(getattr(ctx, "notify", None)):
             try:
                 ctx.notify(result["message"], "info")
@@ -81,9 +91,5 @@ def register_agy_command(ext: Any, runtime: Any, ctx_provider: Callable[[], Any]
                 pass
         return result["message"]
 
-    try:
-        ext.command("agy", "Control the Antigravity bridge", on_agy, argument_hint="[status|doctor|...]")
-        ext.command("agy-stop", "Stop the active Antigravity turn", on_agy_stop, argument_hint="[prefix]")
-    except TypeError:
-        ext.command("agy", "Control the Antigravity bridge", on_agy)
-        ext.command("agy-stop", "Stop the active Antigravity turn", on_agy_stop)
+    ext.command("agy", "Control the Antigravity bridge", on_agy)
+    ext.command("agy-stop", "Stop the active Antigravity turn", on_agy_stop)

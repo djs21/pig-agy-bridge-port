@@ -60,6 +60,12 @@ class CommandsTest(unittest.TestCase):
         self.assertIn("engine=acp", out); self.assertTrue(c.notes)
         out = ext.cmds["agy-stop"]("nothing", c)
         self.assertIn("No active Antigravity turn", out)
+        # PiG SDK order: handler(ctx, args)
+        out = ext.cmds["agy"](c, "change")
+        self.assertIn("profile=", out)
+        c2 = Ctx()
+        out = ext.cmds["agy-stop"](c2, "nothing")
+        self.assertIn("No active Antigravity turn", out)
 
     def test_toggle_commands_persist_and_validate(self):
         for cmd, attr, expected, patch in [
