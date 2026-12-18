@@ -178,8 +178,10 @@ class ArtifactsTasksTest(unittest.TestCase):
         self.assertTrue(res["ok"]); self.assertIn("Antigravity artifacts (5)", res["message"])
         res = dispatch_command(self.rt, "artifacts list")
         self.assertIn("[0] doc.pdf", res["message"])
-        res = dispatch_command(self.rt, "artifacts open notes.md")
-        self.assertTrue(res["ok"]); self.assertIn("Opened notes.md", res["message"])
+        with mock.patch("subprocess.Popen") as popen:
+            res = dispatch_command(self.rt, "artifacts open notes.md")
+            self.assertTrue(res["ok"]); self.assertIn("Opened notes.md", res["message"])
+            popen.assert_called_once()
         res = dispatch_command(self.rt, "artifacts open nope")
         self.assertFalse(res["ok"])
         res = dispatch_command(self.rt, "artifacts open")
