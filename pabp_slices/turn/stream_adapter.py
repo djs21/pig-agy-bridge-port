@@ -46,10 +46,10 @@ class StreamEmitter:
                               "toolCall": block, "partial": self.message})
         elif self._block_kind == "thinking":
             self.stream.push({"type": "thinking_end", "contentIndex": self._block_index,
-                              "content": block, "partial": self.message})
+                              "content": block.get("thinking", ""), "partial": self.message})
         else:
             self.stream.push({"type": "text_end", "contentIndex": self._block_index,
-                              "content": block, "partial": self.message})
+                              "content": block.get("text", ""), "partial": self.message})
         self._block_index = None
         self._block_kind = None
 
