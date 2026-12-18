@@ -15,6 +15,11 @@ class QueueTest(unittest.TestCase):
                 return name
             return run
         t1 = q.submit("a", task("a1", wait=True))
+        # Wait until t1 is actually the active turn before enqueueing t2; submit()
+        # intentionally releases its lock while the worker starts.
+        deadline = time.time() + 2
+        while not q.is_active("a") and time.time() < deadline:
+            time.sleep(0.001)
         t2 = q.submit("a", task("a2"))
         t3 = q.submit("b", task("b1"))
         self.assertTrue(t3.future.result(timeout=2) == "b1")
