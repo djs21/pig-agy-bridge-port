@@ -1,13 +1,29 @@
 """pi-ai assistant message event stream adapter shared by stream_simple."""
 from __future__ import annotations
 
+import threading
 import time
 from typing import Any
 
 from pabp_slices.engine.types import AgyUsage, TurnOutcome, zero_usage
 from pabp_slices.engine.acp.usage import calculate_cost
+from pabp_slices.turn.native_tools import map_agy_tool_to_native
 
 _EMPTY_USAGE = zero_usage
+_RT_SEQ = 0
+_RT_LOCK = threading.Lock()
+NO_OUTPUT = "(agy recorded no output)"
+
+
+def _next_call_id(kind: str) -> str:
+    global _RT_SEQ
+    with _RT_LOCK:
+        _RT_SEQ += 1
+        return f"{kind}-{_RT_SEQ}"
+
+
+def _is_bridge_server(server: Any) -> bool:
+    return isinstance(server, str) and (server == "pi-bridge" or server.startswith("pi-bridge-"))
 
 
 def _sdk_stream():
@@ -18,7 +34,9 @@ def _sdk_stream():
 class StreamEmitter:
     """Builds the assistant message and pushes pi-ai wire events in order."""
 
-    def __init__(self, stream: Any, model: dict[str, Any], *, provider: str = "antigravity") -> None:
+    def __init__(self, stream: Any, model: dict[str, Any], *, provider: str = "antigravity",
+                 replay: Any = None, native_active: Any = None, round_trips: Any = None,
+                 log: Any = None, **_: Any) -> None:
         self.stream = stream
         self.model = model
         self.message: dict[str, Any] = {
@@ -26,6 +44,11 @@ class StreamEmitter:
             "provider": model.get("provider") or provider, "model": model.get("id", ""),
             "usage": _EMPTY_USAGE(), "stopReason": "stop", "timestamp": int(time.time() * 1000),
         }
+        self.replay = replay
+        self.native_active = native_active
+        self.round_trips = round_trips
+        self.log = log
+        self._tool_starts: dict[str, dict[str, Any]] = {}
         self._started = False
         self._block_index: int | None = None
         self._block_kind: str | None = None
@@ -97,16 +120,102 @@ class StreamEmitter:
                           "delta": encoded, "partial": self.message})
         self._close_block()
 
-    def activity(self, item: dict[str, Any]) -> None:
+    def _park_tool_use(self, call_id: str, name: str, arguments: dict[str, Any]) -> str:
+        self.tool_use(call_id, name, arguments)
+        self.finish(stop_reason="toolUse")
+        return "parked"
+
+    def _active(self, name: str) -> bool:
+        if not callable(self.native_active):
+            return True
+        try:
+            return bool(self.native_active(name))
+        except Exception:
+            return False
+
+    def _track(self, call_id: str, name: str) -> None:
+        if self.round_trips is None:
+            return
+        track = getattr(self.round_trips, "track", None)
+        if callable(track):
+            track(call_id, name)
+        else:
+            park = getattr(self.round_trips, "park", None)
+            if callable(park):
+                park(call_id, name, kind="rt")
+
+    def _park_bridge(self, call_id: str, name: str, args: dict[str, Any]) -> None:
+        if self.round_trips is None:
+            return
+        getter = getattr(self.round_trips, "get", None)
+        if callable(getter) and getter(call_id) is not None:
+            return
+        park = getattr(self.round_trips, "park", None)
+        if callable(park):
+            park(call_id, name, kind="bridge", args=args)
+
+    def _tool_info(self, item: dict[str, Any]) -> tuple[str, str, dict[str, Any], Any]:
+        call_id = item.get("toolCallId") or item.get("call_id") or ""
+        entry = self._tool_starts.pop(call_id, None) if isinstance(call_id, str) and call_id else None
+        name = item.get("name") or (entry or {}).get("name") or "tool"
+        args = item.get("args") if isinstance(item.get("args"), dict) else (entry or {}).get("args")
+        server = item.get("mcpServer") or (entry or {}).get("mcpServer")
+        return str(name), call_id if isinstance(call_id, str) else "", (args if isinstance(args, dict) else {}), server
+
+    def _tool_done(self, item: dict[str, Any]) -> str:
+        name, _call_id, args, server = self._tool_info(item)
+        if name == "call_mcp_tool" or _is_bridge_server(server):
+            return "continue"
+        label = f"[agy tool: {name}]\n"
+        if self.replay is None:
+            self.thinking_delta(label)
+            return "continue"
+        self.thinking_delta(label)
+        mapped = map_agy_tool_to_native(name, args)
+        if mapped is not None and self._active(mapped["tool"]):
+            call_id = _next_call_id("nat")
+            self._track(call_id, mapped["tool"])
+            emit_args = {"reasoning": f"re-exec of agy {name} for display", **mapped["args"]}
+            return self._park_tool_use(call_id, mapped["tool"], emit_args)
+        if not self._active("antigravity"):
+            if callable(self.log):
+                try:
+                    self.log("wrap-skip", {"tool": name}, "debug")
+                except Exception:
+                    pass
+            return "continue"
+        call_id = _next_call_id("wrap")
+        output = item.get("output")
+        self.replay.set(call_id, output if isinstance(output, str) else NO_OUTPUT)
+        self._track(call_id, name)
+        return self._park_tool_use(call_id, "antigravity", {"tool": name, "key": call_id})
+
+    def activity(self, item: dict[str, Any]) -> str:
+        if not isinstance(item, dict) or self.terminal:
+            return "continue"
         kind = item.get("kind")
         if kind == "text":
             self.text_delta(item.get("delta") or "")
         elif kind == "thought":
             self.thinking_delta(item.get("delta") or "")
         elif kind == "tool_start":
-            call = {"id": item.get("toolCallId") or "", "name": item.get("name") or "tool",
-                    "arguments": item.get("args") if isinstance(item.get("args"), dict) else {}}
-            self.tool_use(call["id"], call["name"], call["arguments"])
+            ident = item.get("toolCallId") or item.get("call_id")
+            if isinstance(ident, str) and ident:
+                self._tool_starts[ident] = item
+            return "continue"
+        elif kind == "tool_done":
+            return self._tool_done(item)
+        elif kind == "tool_error":
+            name, _call_id, _args, _server = self._tool_info(item)
+            self.thinking_delta(f"[agy tool: {name} failed: {item.get('message') or 'tool failed'}]\n")
+        elif kind == "bridge_call":
+            call_id = item.get("callId") or item.get("call_id")
+            call_id = str(call_id) if isinstance(call_id, str) and call_id else _next_call_id("bridge")
+            name = str(item.get("name") or "tool")
+            args = item.get("args") if isinstance(item.get("args"), dict) else {}
+            self._park_bridge(call_id, name, args)
+            return self._park_tool_use(call_id, name, args)
+        return "continue"
 
     def _apply_usage(self, usage: AgyUsage | dict[str, Any] | None) -> None:
         if usage is None:
@@ -153,6 +262,6 @@ class StreamEmitter:
         self.finish(outcome)
 
 
-def make_emitter(model: dict[str, Any], *, provider: str = "antigravity") -> tuple[Any, StreamEmitter]:
+def make_emitter(model: dict[str, Any], *, provider: str = "antigravity", **kwargs: Any) -> tuple[Any, StreamEmitter]:
     stream = _sdk_stream()
-    return stream, StreamEmitter(stream, model, provider=provider)
+    return stream, StreamEmitter(stream, model, provider=provider, **kwargs)

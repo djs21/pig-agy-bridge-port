@@ -10,6 +10,7 @@ from pabp_slices.models.catalog import FALLBACK_MODELS, to_pi_models
 from pabp_slices.tools.ask_tool import register_ask_tool
 from pabp_slices.tools.skills import register_activate_skill, scan_skills
 from pabp_slices.tools.web_tools import register_web_tools
+from pabp_slices.tools.wrapper import register_antigravity_wrapper
 from pabp_slices.turn.stream_simple import create_stream_simple
 
 DEFAULT_PROVIDER_ID = "antigravity"
@@ -62,7 +63,11 @@ def register_provider(ext: Any, runtime: Any) -> str | None:
 
 
 def register_tools(ext: Any, runtime: Any) -> dict[str, Any]:
-    out: dict[str, Any] = {"ask": None, "web": [], "skills": None}
+    out: dict[str, Any] = {"ask": None, "web": [], "skills": None, "wrapper": None}
+    try:
+        out["wrapper"] = register_antigravity_wrapper(ext, runtime)
+    except Exception:
+        pass
     try:
         out["ask"] = register_ask_tool(ext, runtime)
     except Exception:
@@ -107,6 +112,24 @@ def start_bridge_mcp(ext: Any, runtime: Any, ctx: Any = None) -> Any:
                 names = {t.get("name") for t in tools if isinstance(t, dict)}
                 if names and name not in names:
                     return text_content(f"Unknown tool: {name}", is_error=True)
+                channels = [c for c in list(getattr(runtime, "active_channels", []) or [])
+                            if not getattr(c, "closed", False)]
+                round_trips = getattr(runtime, "round_trips", None)
+                if channels and round_trips is not None:
+                    import uuid
+                    call_id = f"mcp-{uuid.uuid4().hex[:12]}"
+                    entry = round_trips.park(call_id, name, kind="bridge", args=args)
+                    channels[-1].push({"kind": "bridge_call", "callId": call_id,
+                                       "name": name, "args": args})
+                    wait_s = max(1.0, min(entry.timeout_ms, 480_000) / 1000.0)
+                    try:
+                        value = entry.future.result(timeout=wait_s)
+                    except Exception as exc:
+                        round_trips.fail(call_id, str(exc), cause="wait")
+                        return text_content(str(exc) or "tool failed", is_error=True)
+                    if isinstance(value, dict) and "content" in value:
+                        return value
+                    return text_content(str(value), is_error=False)
                 handler = getattr(ctx, "execute_tool", None) if ctx is not None else None
                 if callable(handler):
                     return handler(name, args)

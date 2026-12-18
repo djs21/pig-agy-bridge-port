@@ -117,6 +117,15 @@ class ToolRoundTrips:
         self._emit("parked", {"callId": call_id, "name": name, "kind": kind})
         return entry
 
+    def track(self, call_id: str, name: str) -> PendingRoundTrip:
+        """Track a native re-exec / wrapper continuation until pi's toolResult."""
+        entry = PendingRoundTrip(call_id=call_id, kind="rt", name=name)
+        with self._lock:
+            self._pending[call_id] = entry
+            self._dead.pop(call_id, None)
+        self._emit("tracked", {"callId": call_id, "name": name})
+        return entry
+
     @property
     def pending_ids(self) -> list[str]:
         with self._lock:

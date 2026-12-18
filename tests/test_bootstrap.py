@@ -26,6 +26,10 @@ class BootstrapTest(unittest.TestCase):
                 self.assertIn("agy", ext.commands); self.assertIn("agy-stop", ext.commands)
                 self.assertIsNotNone(rt.tools.get("ask"))
                 self.assertIsNotNone(rt.tools.get("skills"))
+                self.assertIsNotNone(rt.tools.get("wrapper"))
+                self.assertIn("antigravity", [t["name"] for t in ext.tools])
+                self.assertIsNotNone(rt.replay)
+                self.assertIsNotNone(rt.round_trips)
                 # session_start starts loopback MCP server; shutdown stops it + closes drivers
                 class Ctx:
                     cwd = tmp

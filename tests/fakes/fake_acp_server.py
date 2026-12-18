@@ -36,6 +36,21 @@ def handle_prompt(req_id, params):
                                      {"optionId": "reject1", "kind": "reject_once", "name": "Reject"}]}})
         permission_reply.wait(3)
         permission_result.clear()
+    if os.environ.get("FAKE_ACP_MODE") == "tool":
+        notify("session/update", {"sessionId": sid, "update": {
+            "sessionUpdate": "tool_call", "toolCallId": "call-1", "title": "Run command",
+            "kind": "execute", "status": "in_progress", "name": "run_command",
+            "rawInput": {"CommandLine": "git status --short", "toolSummary": "Check git"}}})
+        notify("session/update", {"sessionId": sid, "update": {
+            "sessionUpdate": "tool_call_update", "toolCallId": "call-1", "status": "completed",
+            "content": [{"type": "content", "content": {"type": "text", "text": "old agy output"}}]}})
+        notify("session/update", {"sessionId": sid, "update": {
+            "sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "Done"}}})
+        payload = {"stopReason": "end_turn"}
+        if os.environ.get("FAKE_ACP_USAGE") == "exact":
+            payload["usage"] = {"inputTokens": 10, "outputTokens": 5, "totalTokens": 15}
+        reply(req_id, payload)
+        return
     if os.environ.get("FAKE_ACP_MODE") == "hang":
         while not cancel_requested.is_set():
             time.sleep(0.02)

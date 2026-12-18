@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import threading
 import time
+from dataclasses import dataclass
 from typing import Any
 
 from pabp_slices.engine.acp.driver import AcpDriver
@@ -12,6 +13,21 @@ from pabp_slices.profile.paths import active_profile
 from pabp_slices.session.binding import session_key
 from pabp_slices.session.store import SessionStore
 from pabp_slices.turn.stream_adapter import make_emitter
+from pabp_slices.turn.turn_channel import TurnChannel
+
+
+@dataclass
+class _ParkedTurn:
+    channel: TurnChannel
+    handle: Any
+    driver: Any
+    sync: AcpHistorySync
+    store: SessionStore
+    key: str
+    cwd: str
+    model: dict[str, Any]
+    messages: list[dict[str, Any]]
+    attempt: int
 
 
 def _field(obj: Any, name: str, default: Any = None) -> Any:
@@ -63,9 +79,7 @@ def last_user_request(messages: list[dict[str, Any]]) -> tuple[str, list[dict[st
 
 def _usage_from_outcome(outcome: TurnOutcome) -> AgyUsage | dict[str, Any] | None:
     usage = outcome.usage
-    if isinstance(usage, AgyUsage):
-        return usage
-    if isinstance(usage, dict):
+    if isinstance(usage, (AgyUsage, dict)):
         return usage
     return None
 
@@ -93,13 +107,76 @@ def build_session_key(context: Any, options: Any, runtime: Any, cwd: str) -> str
                        profile=profile)
 
 
-def _make_driver(runtime: Any, emitter_holder: dict[str, Any], model: dict[str, Any],
+def _native_active(runtime: Any, ctx: Any = None) -> Any:
+    candidate = ctx if ctx is not None else getattr(runtime, "ctx", None)
+    getter = getattr(candidate, "get_active_tools", None) if candidate is not None else None
+    if not callable(getter):
+        return None
+    try:
+        active = set(getter() or [])
+    except Exception:
+        return None
+    return lambda name: name in active
+
+
+def _channels(runtime: Any) -> list[Any]:
+    items = getattr(runtime, "active_channels", None)
+    if not isinstance(items, list):
+        items = []
+        try:
+            runtime.active_channels = items
+        except Exception:
+            pass
+    return items
+
+
+def _register_channel(runtime: Any, channel: TurnChannel) -> None:
+    items = _channels(runtime)
+    if channel not in items:
+        items.append(channel)
+
+
+def _unregister_channel(runtime: Any, channel: TurnChannel) -> None:
+    items = _channels(runtime)
+    if channel in items:
+        items.remove(channel)
+    channel.close()
+
+
+def _parked_map(runtime: Any) -> dict[str, _ParkedTurn]:
+    items = getattr(runtime, "parked_turns", None)
+    if not isinstance(items, dict):
+        items = {}
+        try:
+            runtime.parked_turns = items
+        except Exception:
+            pass
+    return items
+
+
+def _drain_channel(channel: TurnChannel, handle: Any, emitter: Any) -> str:
+    outcome = handle.outcome
+    while True:
+        items = channel.take(outcome)
+        for index, item in enumerate(items):
+            if emitter.activity(item) == "parked":
+                channel.prepend(items[index + 1:])
+                return "parked"
+        if outcome.done():
+            tail = channel.take_now()
+            for index, item in enumerate(tail):
+                if emitter.activity(item) == "parked":
+                    channel.prepend(tail[index + 1:])
+                    return "parked"
+            return "done"
+
+
+def _make_driver(runtime: Any, holder: dict[str, Any], model: dict[str, Any],
                  cwd: str) -> AcpDriver:
     factory = getattr(runtime, "driver_factory", None)
     cfg = getattr(runtime, "config", None)
     if callable(factory):
-        return factory(cwd=cwd, on_activity=lambda item: emitter_holder["emitter"].activity(item),
-                       model=model)
+        return factory(cwd=cwd, on_activity=lambda item: holder["channel"].push(item), model=model)
     driver = AcpDriver(
         bin=getattr(runtime, "agy_bin", None) or "agy",
         binArgs=["acp"],
@@ -107,8 +184,8 @@ def _make_driver(runtime: Any, emitter_holder: dict[str, Any], model: dict[str, 
         catalog=getattr(runtime, "catalog", None) or [],
         defaultModel=getattr(cfg, "defaultModel", None) if cfg is not None else None,
         usageEstimate=getattr(cfg, "acp_usage_estimate", "estimate") if cfg is not None else "estimate",
-        onActivity=lambda item: emitter_holder["emitter"].activity(item) if emitter_holder.get("emitter") else None,
-        log=runtime.debug,
+        onActivity=lambda item: holder["channel"].push(item),
+        log=getattr(runtime, "debug", None),
     )
     return driver
 
@@ -133,8 +210,11 @@ def create_stream_simple(runtime: Any):
             model, context, options = ctx_or_model, args[0], args[1]
         else:
             raise TypeError("streamSimple expects (ctx, model, context, options) or (model, context, options)")
-        stream, emitter = make_emitter(model, provider=getattr(runtime, "provider_id", None) or "antigravity")
-        holder = {"emitter": emitter, "ctx": ctx}
+        stream, emitter = make_emitter(
+            model, provider=getattr(runtime, "provider_id", None) or "antigravity",
+            replay=getattr(runtime, "replay", None), round_trips=getattr(runtime, "round_trips", None),
+            native_active=_native_active(runtime, ctx), log=getattr(runtime, "debug", None))
+        holder = {"ctx": ctx}
         thread = threading.Thread(target=_run_turn, args=(runtime, model, context, options, stream, emitter, holder),
                                   daemon=True)
         thread.start()
@@ -153,8 +233,30 @@ def _run_turn(runtime: Any, model: dict[str, Any], context: Any, options: Any, s
     cwd = _field(options, "cwd") or _field(context, "cwd") or getattr(runtime, "cwd", None) or "."
     store = _store_for(runtime, cwd)
     key = build_session_key(context, options, runtime, cwd)
+    parked = _parked_map(runtime).pop(key, None)
+    if parked is not None:
+        holder["channel"] = parked.channel
+        if isinstance(getattr(parked.driver, "opts", None), dict):
+            parked.driver.opts["onActivity"] = lambda item: parked.channel.push(item)
+        try:
+            status = _drain_channel(parked.channel, parked.handle, emitter)
+            if status == "parked":
+                parked.sync.park(parked.messages, emitter.message)
+                _parked_map(runtime)[key] = parked
+                return
+            outcome = parked.handle.outcome.result()
+            _unregister_channel(runtime, parked.channel)
+            _finish_turn(runtime, emitter, parked.model, parked.messages, parked.sync,
+                         parked.store, parked.key, outcome, parked.attempt, allow_retry=False)
+            return
+        except Exception as exc:
+            _unregister_channel(runtime, parked.channel)
+            emitter.finish(error=str(exc))
+            return
     sync_opts = {"canReadFiles": True}
     driver = None
+    channel: TurnChannel | None = None
+    parked_now = False
     try:
         for attempt in range(2):
             existing = store.get(key)
@@ -164,6 +266,9 @@ def _run_turn(runtime: Any, model: dict[str, Any], context: Any, options: Any, s
                 sync.invalidate("dead-binding-retry")
                 sync_opts = {"canReadFiles": True}
                 inp = _context_block_and_prompt(sync, prompt, images)
+            channel = TurnChannel()
+            holder["channel"] = channel
+            _register_channel(runtime, channel)
             driver = _get_driver(runtime, cwd, model, holder)
             conv_id = sync.bound_conversation_id
             req = TurnRequest(cwd=cwd, model=str(model.get("id", "")), prompt=inp["prompt"],
@@ -187,36 +292,59 @@ def _run_turn(runtime: Any, model: dict[str, Any], context: Any, options: Any, s
                         if sig.is_set() and not h.outcome.done():
                             h.cancel()
                     threading.Thread(target=watch, daemon=True).start()
-                elif isinstance(signal, threading.Event):
+            status = _drain_channel(channel, handle, emitter)
+            if status == "parked":
+                parked_now = True
+                try:
+                    sync.park(messages, emitter.message)
+                except Exception:
                     pass
+                _parked_map(runtime)[key] = _ParkedTurn(
+                    channel=channel, handle=handle, driver=driver, sync=sync, store=store,
+                    key=key, cwd=cwd, model=model, messages=messages, attempt=attempt)
+                return
             outcome = handle.outcome.result()
-            assistant = dict(emitter.message)
-            if outcome.usage is not None:
-                from pabp_slices.engine.types import AgyUsage
-                from pabp_slices.engine.acp.usage import calculate_cost
-                if isinstance(outcome.usage, AgyUsage):
-                    assistant["usage"] = outcome.usage.to_pi_usage(assistant["usage"])
-                elif isinstance(outcome.usage, dict):
-                    for key_name in ("input", "output", "cacheRead", "cacheWrite", "totalTokens"):
-                        if isinstance(outcome.usage.get(key_name), (int, float)):
-                            assistant["usage"][key_name] = outcome.usage[key_name]
-                calculate_cost(model, assistant["usage"])
-            final_messages = messages + ([assistant] if messages and messages[-1].get("role") != "assistant" else [])
-            result = sync.finish({"ok": outcome.status == "OK", "promptTerminal": True,
-                                  "promptAttempted": True, "aborted": outcome.aborted,
-                                  "conversationId": outcome.conversation_id}, assistant, final_messages)
-            if result.get("reason") == "unexpected-session-change" and attempt == 0:
-                store.delete(key)
-                if not emitter.message["content"]:
-                    continue
-            _persist_binding(store, key, sync, outcome, result, runtime)
-            emitter.finish(outcome, usage=_usage_from_outcome(outcome))
+            _unregister_channel(runtime, channel)
+            channel = None
+            retry = _finish_turn(runtime, emitter, model, messages, sync, store, key, outcome, attempt)
+            if retry:
+                continue
             return
     except Exception as exc:
+        if channel is not None:
+            _unregister_channel(runtime, channel)
+            channel = None
         emitter.finish(error=str(exc))
     finally:
-        if driver is not None and getattr(driver, "opts", {}).get("ephemeral"):
+        if (driver is not None and not parked_now
+                and getattr(driver, "opts", {}).get("ephemeral")):
             driver.close()
+
+
+def _finish_turn(runtime: Any, emitter: Any, model: dict[str, Any], messages: list[dict[str, Any]],
+                 sync: AcpHistorySync, store: SessionStore, key: str, outcome: TurnOutcome,
+                 attempt: int, *, allow_retry: bool = True) -> bool:
+    assistant = dict(emitter.message)
+    if outcome.usage is not None:
+        from pabp_slices.engine.acp.usage import calculate_cost
+        if isinstance(outcome.usage, AgyUsage):
+            assistant["usage"] = outcome.usage.to_pi_usage(assistant["usage"])
+        elif isinstance(outcome.usage, dict):
+            for key_name in ("input", "output", "cacheRead", "cacheWrite", "totalTokens"):
+                if isinstance(outcome.usage.get(key_name), (int, float)):
+                    assistant["usage"][key_name] = outcome.usage[key_name]
+        calculate_cost(model, assistant["usage"])
+    final_messages = messages + ([assistant] if messages and messages[-1].get("role") != "assistant" else [])
+    result = sync.finish({"ok": outcome.status == "OK", "promptTerminal": True,
+                          "promptAttempted": True, "aborted": outcome.aborted,
+                          "conversationId": outcome.conversation_id}, assistant, final_messages)
+    if allow_retry and result.get("reason") == "unexpected-session-change" and attempt == 0:
+        store.delete(key)
+        if not emitter.message["content"]:
+            return True
+    _persist_binding(store, key, sync, outcome, result, runtime)
+    emitter.finish(outcome, usage=_usage_from_outcome(outcome))
+    return False
 
 
 def _get_driver(runtime: Any, cwd: str, model: dict[str, Any], holder: dict[str, Any]) -> AcpDriver:
@@ -228,7 +356,7 @@ def _get_driver(runtime: Any, cwd: str, model: dict[str, Any], holder: dict[str,
             driver = _make_driver(runtime, holder, model, cwd)
             drivers[cwd] = driver
         else:
-            driver.opts["onActivity"] = lambda item: holder["emitter"].activity(item) if holder.get("emitter") else None
+            driver.opts["onActivity"] = lambda item: holder["channel"].push(item)
         ephemeral = False
     else:
         driver = _make_driver(runtime, holder, model, cwd)

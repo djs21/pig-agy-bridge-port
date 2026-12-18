@@ -24,6 +24,9 @@ class Runtime:
         self.engines: dict[str, Any] = {}
         self.drivers: dict[str, Any] = {}
         self.round_trips: Any = None
+        self.replay: Any = None
+        self.active_channels: list[Any] = []
+        self.parked_turns: dict[str, Any] = {}
         self.server_handle: Any = None
         self.hidden_tools: set[str] = set()
         self.config_warnings: list[str] = []

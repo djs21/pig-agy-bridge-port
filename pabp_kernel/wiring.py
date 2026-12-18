@@ -10,10 +10,16 @@ from pabp_slices.agent.provider import (register_provider, register_tools, resol
 from pabp_slices.commands.router import register_agy_command
 from pabp_slices.models.catalog import FALLBACK_MODELS, discover_agy_models
 from pabp_slices.profile.paths import active_profile, resolve_agy_binary
+from pabp_slices.turn.native_tools import WrapperReplay
+from pabp_slices.turn.roundtrip import ToolRoundTrips
 
 
 def _prepare_runtime(runtime: Runtime) -> None:
     runtime.load_config()
+    if not isinstance(getattr(runtime, "replay", None), WrapperReplay):
+        runtime.replay = WrapperReplay()
+    if getattr(runtime, "round_trips", None) is None:
+        runtime.round_trips = ToolRoundTrips()
     runtime.provider_id = resolve_provider_id()
     profile = active_profile(runtime.config)
     runtime.agy_bin = resolve_agy_binary(profile)
@@ -55,6 +61,12 @@ def _wire_events(ext: Any, runtime: Runtime) -> None:
     def on_shutdown(ctx: Any = None, *a: Any, **k: Any) -> None:
         runtime.shutdown.set()
         stop_bridge_mcp(runtime)
+        try:
+            if getattr(runtime, "round_trips", None) is not None:
+                runtime.round_trips.abort_all("bridge shutting down")
+        except Exception:
+            pass
+        runtime.parked_turns.clear()
         for drv in list((getattr(runtime, "drivers", {}) or {}).values()):
             try:
                 close = getattr(drv, "close", None)

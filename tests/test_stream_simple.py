@@ -109,6 +109,39 @@ class StreamSimpleTest(unittest.TestCase):
             driver = rt.drivers.get(tmp)
             if driver: driver.close()
 
+    def test_tool_park_resume_with_wrapper_replay(self):
+        from pabp_slices.tools.wrapper import register_antigravity_wrapper
+        from pabp_slices.turn.native_tools import WrapperReplay
+        from pabp_slices.turn.roundtrip import ToolRoundTrips
+        from tests.helpers import FakeExt
+        with temp_home() as tmp:
+            rt = RuntimeStub(tmp, env={"FAKE_ACP_MODE": "tool"})
+            rt.replay = WrapperReplay()
+            rt.round_trips = ToolRoundTrips(park_timeout_ms=5000)
+            reg = register_antigravity_wrapper(FakeExt(), rt)
+            cb = create_stream_simple(rt)
+            ctx = {"sessionId": "s-tool", "messages": [{"role": "user", "content": [{"type": "text", "text": "Hi"}]}]}
+            events = self.collect(cb(model(), ctx, options(sessionId="s-tool", cwd=tmp)))
+            done = [e for e in events if e["type"] == "done"][0]
+            self.assertEqual(done["reason"], "toolUse")
+            calls = [b for b in done["message"]["content"] if b["type"] == "toolCall"]
+            self.assertEqual([c["name"] for c in calls], ["antigravity"])
+            self.assertNotIn("run_command", [b.get("name") for b in done["message"]["content"]])
+            out = reg["execute"](object(), {"tool": "run_command", "key": calls[0]["arguments"]["key"]})
+            self.assertEqual(out["content"][0]["text"], "old agy output")
+            ctx2 = {"sessionId": "s-tool", "messages": ctx["messages"] + [
+                {"role": "assistant", "content": [calls[0]], "stopReason": "toolUse"},
+                {"role": "toolResult", "toolCallId": calls[0]["id"], "toolName": "antigravity",
+                 "content": [{"type": "text", "text": "old agy output"}], "isError": False}]}
+            events2 = self.collect(cb(model(), ctx2, options(sessionId="s-tool", cwd=tmp)))
+            done2 = [e for e in events2 if e["type"] == "done"][0]
+            self.assertEqual(done2["reason"], "stop")
+            text = "".join(e.get("delta", "") for e in events2 if e["type"] == "text_delta")
+            self.assertEqual(text, "Done")
+            self.assertEqual(rt.round_trips.pending_ids, [])
+            driver = rt.drivers.get(tmp)
+            if driver: driver.close()
+
     def test_error_and_cancellation(self):
         with temp_home() as tmp:
             rt = RuntimeStub(tmp, env={"FAKE_ACP_MODE": "hang"})
