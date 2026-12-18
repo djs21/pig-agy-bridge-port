@@ -123,9 +123,18 @@ def _store_for(runtime: Any, cwd: str) -> SessionStore:
 
 
 def create_stream_simple(runtime: Any):
-    def stream_simple(model: dict[str, Any], context: Any, options: Any) -> Any:
+    def stream_simple(ctx_or_model: Any, *args: Any) -> Any:
+        # PiG SDK invokes provider stream_simple callbacks as
+        # (ctx, model, context, options); direct/legacy callers use (model, context, options).
+        if len(args) == 3:
+            ctx, model, context, options = ctx_or_model, args[0], args[1], args[2]
+        elif len(args) == 2:
+            ctx = None
+            model, context, options = ctx_or_model, args[0], args[1]
+        else:
+            raise TypeError("streamSimple expects (ctx, model, context, options) or (model, context, options)")
         stream, emitter = make_emitter(model, provider=getattr(runtime, "provider_id", None) or "antigravity")
-        holder = {"emitter": emitter}
+        holder = {"emitter": emitter, "ctx": ctx}
         thread = threading.Thread(target=_run_turn, args=(runtime, model, context, options, stream, emitter, holder),
                                   daemon=True)
         thread.start()

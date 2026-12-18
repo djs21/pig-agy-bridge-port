@@ -98,6 +98,17 @@ class StreamSimpleTest(unittest.TestCase):
             self.assertEqual(driver.stats["sessionsCreated"], 1)
             driver.close()
 
+    def test_sdk_four_arg_callback(self):
+        with temp_home() as tmp:
+            rt = RuntimeStub(tmp)
+            cb = create_stream_simple(rt)
+            ctx = {"sessionId": "s-4", "messages": [{"role": "user", "content": [{"type": "text", "text": "Hi"}]}]}
+            stream = cb(object(), model(), ctx, options(sessionId="s-4", cwd=tmp))
+            events = self.collect(stream)
+            self.assertTrue(any(e["type"] == "done" for e in events))
+            driver = rt.drivers.get(tmp)
+            if driver: driver.close()
+
     def test_error_and_cancellation(self):
         with temp_home() as tmp:
             rt = RuntimeStub(tmp, env={"FAKE_ACP_MODE": "hang"})
