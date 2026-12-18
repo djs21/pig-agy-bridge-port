@@ -70,7 +70,10 @@ class ArtifactsTasksTest(unittest.TestCase):
         self.assertEqual(items[0]["label"], "doc.pdf"); self.assertEqual(items[0]["value"], "0")
         self.assertIn("uploaded · pdf · 4B", items[0]["description"])
         self.assertEqual(human_bytes(10), "10B"); self.assertEqual(human_bytes(2048), "2.0KB"); self.assertEqual(human_bytes(2*1024*1024), "2.0MB")
-        self.assertEqual(artifact_open_command("darwin"), {"cmd": "open"}); self.assertEqual(artifact_open_command("linux"), {"cmd": "xdg-open"})
+        self.assertEqual(artifact_open_command("darwin", env={}), {"cmd": "open"})
+        self.assertEqual(artifact_open_command("linux", env={"DISPLAY": ":0"}), {"cmd": "xdg-open"})
+        self.assertIsNone(artifact_open_command("linux", env={}))
+        self.assertIsNone(artifact_open_command("linux", env={"DISPLAY": ":0", "PIG_CELL": "1"}))
         self.assertIsNone(artifact_open_command("win32"))
 
     def test_tasks_scan_lsof_proc_and_tail(self):

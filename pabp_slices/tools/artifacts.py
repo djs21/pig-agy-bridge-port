@@ -69,11 +69,19 @@ def list_agy_artifacts(conversation_dir: str | Path) -> list[dict[str, Any]]:
     return sorted(by_path.values(), key=lambda a: a["modifiedMs"], reverse=True)
 
 
-def artifact_open_command(platform: str | None = None) -> dict[str, str] | None:
+def artifact_open_command(platform: str | None = None, env: dict[str, str] | None = None) -> dict[str, str] | None:
+    import os
+    e = os.environ if env is None else env
+    # Never open documents inside the PiG cells/extension runtime (headless/test
+    # sessions): that can launch desktop apps like OnlyOffice on the user's seat.
+    if e.get("PIG_CELL") or e.get("PI_CELL") or e.get("PIG_TEST") or e.get("PYTEST_CURRENT_TEST"):
+        return None
     plat = platform or sys.platform
     if plat == "darwin":
         return {"cmd": "open"}
     if plat.startswith("linux"):
+        if not (e.get("DISPLAY") or e.get("WAYLAND_DISPLAY")):
+            return None
         return {"cmd": "xdg-open"}
     return None
 
