@@ -14,7 +14,7 @@ FAKE = str(Path(__file__).parent / "fakes" / "fake_acp_server.py")
 class RuntimeStub:
     def __init__(self, tmp, env=None):
         self.config = SimpleNamespace(defaultModel="gemini-3-8-flash", profile=None, leanAgentOptIn=False,
-                                      acp_usage_estimate="estimate")
+                                      acp_usage_estimate="estimate", mode="accept-edits", skip_permissions=True)
         self.stores = {}
         self.drivers = {}
         self.cwd = tmp
@@ -22,6 +22,7 @@ class RuntimeStub:
         self.debug = lambda *a, **k: None
         self.env = env or {}
         self.factory_calls = 0
+        self.logs = []
         self.stores[tmp] = SessionStore(Path(tmp) / "sessions.json")
 
         def factory(**kw):
@@ -29,7 +30,8 @@ class RuntimeStub:
             env2 = {"FAKE_ACP_MODE": "normal", "FAKE_ACP_USAGE": "exact"}
             env2.update(self.env)
             return AcpDriver(bin=sys.executable, binArgs=[FAKE, "acp"], cwd=kw["cwd"],
-                             extraEnv=env2, onActivity=kw["on_activity"], log=lambda *a: None)
+                             extraEnv=env2, onActivity=kw["on_activity"],
+                             log=lambda msg, data=None: self.logs.append((msg, data)))
         self.driver_factory = factory
 
 
@@ -141,6 +143,24 @@ class StreamSimpleTest(unittest.TestCase):
             self.assertEqual(rt.round_trips.pending_ids, [])
             driver = rt.drivers.get(tmp)
             if driver: driver.close()
+
+    def test_skip_permissions_config_controls_agy_permission(self):
+        with temp_home() as tmp:
+            rt = RuntimeStub(tmp, env={"FAKE_ACP_MODE": "permission"})
+            rt.config.skip_permissions = True
+            cb = create_stream_simple(rt)
+            ctx = {"sessionId": "p-1", "messages": [{"role": "user", "content": [{"type": "text", "text": "Hi"}]}]}
+            self.collect(cb(model(), ctx, options(sessionId="p-1", cwd=tmp)))
+            perm = [d for m, d in rt.logs if m == "permission"]
+            self.assertEqual(perm[-1]["optionId"], "allow1")
+            rt.config.skip_permissions = False
+            ctx2 = {"sessionId": "p-1", "messages": ctx["messages"] + [
+                {"role": "assistant", "content": [{"type": "text", "text": "Hello world"}]},
+                {"role": "user", "content": [{"type": "text", "text": "Again"}]}]}
+            self.collect(cb(model(), ctx2, options(sessionId="p-1", cwd=tmp)))
+            perm = [d for m, d in rt.logs if m == "permission"]
+            self.assertEqual(perm[-1]["optionId"], "reject1")
+            rt.drivers[tmp].close()
 
     def test_error_and_cancellation(self):
         with temp_home() as tmp:

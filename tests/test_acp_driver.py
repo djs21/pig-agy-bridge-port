@@ -20,8 +20,8 @@ class DriverTest(unittest.TestCase):
     def make(self, **kw):
         env = {"FAKE_ACP_MODE": "normal", "FAKE_ACP_USAGE": "exact"}
         env.update(kw.pop("env", {}))
-        return AcpDriver(bin=sys.executable, binArgs=[FAKE, "acp"], cwd="/tmp", extraEnv=env,
-                         log=lambda *a: None, **kw)
+        kw.setdefault("log", lambda *a: None)
+        return AcpDriver(bin=sys.executable, binArgs=[FAKE, "acp"], cwd="/tmp", extraEnv=env, **kw)
 
     def test_normal_turn_and_reuse_session(self):
         d = self.make()
@@ -85,6 +85,20 @@ class DriverTest(unittest.TestCase):
         out = h.outcome.result(timeout=5)
         self.assertEqual(out.status, "ERROR")
         self.assertIn("session/new" if False else "session/new", str(out.error) if False else "session/new")
+        d.close()
+
+    def test_permission_policy_follows_turn_skip_permissions(self):
+        logs = []
+        d = self.make(log=lambda msg, data=None: logs.append((msg, data)),
+                      env={"FAKE_ACP_MODE": "permission"})
+        h = d.run_turn(TurnRequest(cwd="/tmp", model="m", prompt="go", skip_permissions=True))
+        self.assertEqual(h.outcome.result(timeout=5).status, "OK")
+        perm = [data for msg, data in logs if msg == "permission"]
+        self.assertEqual(perm[-1]["optionId"], "allow1")
+        h2 = d.run_turn(TurnRequest(cwd="/tmp", model="m", prompt="go", skip_permissions=False))
+        self.assertEqual(h2.outcome.result(timeout=5).status, "OK")
+        perm = [data for msg, data in logs if msg == "permission"]
+        self.assertEqual(perm[-1]["optionId"], "reject1")
         d.close()
 
     def test_park_budget_pause_resume(self):

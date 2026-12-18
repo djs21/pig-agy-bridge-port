@@ -271,9 +271,12 @@ def _run_turn(runtime: Any, model: dict[str, Any], context: Any, options: Any, s
             _register_channel(runtime, channel)
             driver = _get_driver(runtime, cwd, model, holder)
             conv_id = sync.bound_conversation_id
+            cfg = getattr(runtime, "config", None)
             req = TurnRequest(cwd=cwd, model=str(model.get("id", "")), prompt=inp["prompt"],
                               images=inp.get("images", []), context_block=inp.get("context_block"),
-                              conversation_id=conv_id, signal=_field(options, "signal"))
+                              conversation_id=conv_id, signal=_field(options, "signal"),
+                              mode=getattr(cfg, "mode", "accept-edits"),
+                              skip_permissions=bool(getattr(cfg, "skip_permissions", True)))
             turn_id = f"turn-{int(time.time() * 1000)}"
             sync.bound(turn_id)
             sync.dispatching()

@@ -68,7 +68,6 @@ class AcpDriver:
             self._conn.kill()
         bin_args = self._resolve("binArgs", ["acp"]) or ["acp"]
         lean = self._resolve("leanAgent")
-        permissions = lambda: "auto" if self._resolve("skipPermissionsPolicyForConn", False) else self._permission_policy()
         conn = AcpConnection(
             bin=self._resolve("bin"),
             binArgs=list(bin_args),
@@ -96,12 +95,15 @@ class AcpDriver:
         return conn
 
     def _opts_permissions(self) -> str:
-        # The connection calls this with no args; driver-level API may pass a
-        # permissions callable directly, otherwise derive from approval policy.
+        # Parity with src/acp/driver.ts: skipPermissions auto-allows unless the
+        # approval gate is active; otherwise the standing policy decides.
         if "permissions" in self.opts:
             val = self._resolve("permissions", "deny")
             return val if val in ("auto", "deny") else "deny"
-        if not self._resolve("skipPermissions", True) and not self._resolve("gateActive", False):
+        active = self._active
+        request = active.request if active is not None else None
+        skip = bool(getattr(request, "skip_permissions", False)) if request is not None else False
+        if skip and not self._resolve("gateActive", False):
             return "auto"
         return self._permission_policy()
 
@@ -196,6 +198,10 @@ class AcpDriver:
         return catalog[0] if catalog else {"id": requested, "full": requested}
 
     def _apply_config(self, conn: AcpConnection, session_id: str, req: TurnRequest) -> None:
+        try:
+            conn.set_config_option(session_id, "mode", acp_mode(req.mode, req.skip_permissions))
+        except Exception as exc:
+            self.log("mode-apply-failed", {"message": str(exc)})
         from pabp_slices.turn.model_resolver import apply_session_config, resolve_request
         catalog = self._resolve("catalog", []) or self.opts.get("catalogModels") or []
         entries = self.opts.get("catalog") or catalog
