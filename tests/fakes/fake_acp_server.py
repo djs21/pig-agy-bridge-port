@@ -63,6 +63,9 @@ def handle_prompt(req_id, params):
     payload = {"stopReason": "end_turn"}
     if os.environ.get("FAKE_ACP_USAGE") == "exact":
         payload["usage"] = {"inputTokens": 10, "outputTokens": 5, "totalTokens": 15}
+    elif os.environ.get("FAKE_ACP_USAGE") == "aggregate":
+        payload["usage"] = {"inputTokens": 155274, "outputTokens": 18861,
+                            "cachedReadTokens": 2491107, "totalTokens": 2665242}
     reply(req_id, payload)
 
 def main():

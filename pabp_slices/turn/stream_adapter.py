@@ -36,9 +36,10 @@ class StreamEmitter:
 
     def __init__(self, stream: Any, model: dict[str, Any], *, provider: str = "antigravity",
                  replay: Any = None, native_active: Any = None, round_trips: Any = None,
-                 log: Any = None, **_: Any) -> None:
+                 log: Any = None, context_messages: list[dict[str, Any]] | None = None, **_: Any) -> None:
         self.stream = stream
         self.model = model
+        self.context_messages = context_messages
         self.message: dict[str, Any] = {
             "role": "assistant", "content": [], "api": model.get("api", "agy-bridge"),
             "provider": model.get("provider") or provider, "model": model.get("id", ""),
@@ -218,15 +219,18 @@ class StreamEmitter:
         return "continue"
 
     def _apply_usage(self, usage: AgyUsage | dict[str, Any] | None) -> None:
-        if usage is None:
-            return
+        pi = zero_usage()
         if isinstance(usage, AgyUsage):
-            pi = usage.to_pi_usage(zero_usage())
-        else:
-            pi = zero_usage()
+            usage.to_pi_usage(pi)
+        elif isinstance(usage, dict):
             for key in ("input", "output", "cacheRead", "cacheWrite", "totalTokens"):
                 if isinstance(usage.get(key), (int, float)):
                     pi[key] = usage[key]
+        if self.context_messages is not None:
+            from pig_sdk import estimate_tokens
+            # ponytail: Estimate PiG-visible context until the host supports a separate context count.
+            context_tokens = sum(map(estimate_tokens, self.context_messages)) + estimate_tokens(self.message)
+            pi["totalTokens"] = max(1, context_tokens)  # Zero falls back to the ACP billing counters.
         calculate_cost(self.model, pi)
         self.message["usage"] = pi
 

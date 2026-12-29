@@ -100,6 +100,21 @@ class StreamSimpleTest(unittest.TestCase):
             self.assertEqual(driver.stats["sessionsCreated"], 1)
             driver.close()
 
+    def test_aggregate_acp_usage_does_not_fill_pig_context(self):
+        with temp_home() as tmp:
+            rt = RuntimeStub(tmp, env={"FAKE_ACP_USAGE": "aggregate"})
+            ctx = {"messages": [{"role": "user", "content": "Hi"}]}
+            mdl = {**model(), "contextWindow": 1_000_000}
+            try:
+                events = self.collect(create_stream_simple(rt)(mdl, ctx, options(cwd=tmp)))
+                usage = next(e["message"]["usage"] for e in events if e["type"] == "done")
+                self.assertEqual(usage["totalTokens"], 6)
+                self.assertEqual((usage["input"], usage["output"], usage["cacheRead"]),
+                                 (155274, 18861, 2491107))
+                self.assertAlmostEqual(usage["cost"]["total"], (155274 + 2 * 18861) / 1_000_000)
+            finally:
+                rt.drivers[tmp].close()
+
     def test_sdk_four_arg_callback(self):
         with temp_home() as tmp:
             rt = RuntimeStub(tmp)

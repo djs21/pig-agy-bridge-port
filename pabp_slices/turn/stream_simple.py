@@ -8,7 +8,7 @@ from typing import Any
 
 from pabp_slices.engine.acp.driver import AcpDriver
 from pabp_slices.engine.acp.history_sync import AcpHistorySync
-from pabp_slices.engine.types import TurnOutcome, TurnRequest, AgyUsage
+from pabp_slices.engine.types import TurnOutcome, TurnRequest
 from pabp_slices.profile.paths import active_profile
 from pabp_slices.session.binding import session_key
 from pabp_slices.session.store import SessionStore
@@ -25,7 +25,6 @@ class _ParkedTurn:
     store: SessionStore
     key: str
     cwd: str
-    model: dict[str, Any]
     messages: list[dict[str, Any]]
     attempt: int
 
@@ -75,13 +74,6 @@ def last_user_request(messages: list[dict[str, Any]]) -> tuple[str, list[dict[st
             content = message.get("content")
             return _text_of(content), _images_of(content)
     return "", []
-
-
-def _usage_from_outcome(outcome: TurnOutcome) -> AgyUsage | dict[str, Any] | None:
-    usage = outcome.usage
-    if isinstance(usage, (AgyUsage, dict)):
-        return usage
-    return None
 
 
 def _context_block_and_prompt(sync: AcpHistorySync, prompt: str,
@@ -210,21 +202,22 @@ def create_stream_simple(runtime: Any):
             model, context, options = ctx_or_model, args[0], args[1]
         else:
             raise TypeError("streamSimple expects (ctx, model, context, options) or (model, context, options)")
+        messages = extract_messages(context)
         stream, emitter = make_emitter(
             model, provider=getattr(runtime, "provider_id", None) or "antigravity",
             replay=getattr(runtime, "replay", None), round_trips=getattr(runtime, "round_trips", None),
-            native_active=_native_active(runtime, ctx), log=getattr(runtime, "debug", None))
+            native_active=_native_active(runtime, ctx), log=getattr(runtime, "debug", None),
+            context_messages=messages)
         holder = {"ctx": ctx}
-        thread = threading.Thread(target=_run_turn, args=(runtime, model, context, options, stream, emitter, holder),
+        thread = threading.Thread(target=_run_turn, args=(runtime, model, context, options, messages, emitter, holder),
                                   daemon=True)
         thread.start()
         return stream
     return stream_simple
 
 
-def _run_turn(runtime: Any, model: dict[str, Any], context: Any, options: Any, stream: Any,
-              emitter: Any, holder: dict[str, Any]) -> None:
-    messages = extract_messages(context)
+def _run_turn(runtime: Any, model: dict[str, Any], context: Any, options: Any,
+              messages: list[dict[str, Any]], emitter: Any, holder: dict[str, Any]) -> None:
     round_trips = getattr(runtime, "round_trips", None)
     if round_trips is not None and messages and messages[-1].get("role") == "toolResult":
         from pabp_slices.turn.tool_bridge import resolve_trailing_tool_results
@@ -246,7 +239,7 @@ def _run_turn(runtime: Any, model: dict[str, Any], context: Any, options: Any, s
                 return
             outcome = parked.handle.outcome.result()
             _unregister_channel(runtime, parked.channel)
-            _finish_turn(runtime, emitter, parked.model, parked.messages, parked.sync,
+            _finish_turn(runtime, emitter, parked.messages, parked.sync,
                          parked.store, parked.key, outcome, parked.attempt, allow_retry=False)
             return
         except Exception as exc:
@@ -304,12 +297,12 @@ def _run_turn(runtime: Any, model: dict[str, Any], context: Any, options: Any, s
                     pass
                 _parked_map(runtime)[key] = _ParkedTurn(
                     channel=channel, handle=handle, driver=driver, sync=sync, store=store,
-                    key=key, cwd=cwd, model=model, messages=messages, attempt=attempt)
+                    key=key, cwd=cwd, messages=messages, attempt=attempt)
                 return
             outcome = handle.outcome.result()
             _unregister_channel(runtime, channel)
             channel = None
-            retry = _finish_turn(runtime, emitter, model, messages, sync, store, key, outcome, attempt)
+            retry = _finish_turn(runtime, emitter, messages, sync, store, key, outcome, attempt)
             if retry:
                 continue
             return
@@ -324,19 +317,10 @@ def _run_turn(runtime: Any, model: dict[str, Any], context: Any, options: Any, s
             driver.close()
 
 
-def _finish_turn(runtime: Any, emitter: Any, model: dict[str, Any], messages: list[dict[str, Any]],
+def _finish_turn(runtime: Any, emitter: Any, messages: list[dict[str, Any]],
                  sync: AcpHistorySync, store: SessionStore, key: str, outcome: TurnOutcome,
                  attempt: int, *, allow_retry: bool = True) -> bool:
     assistant = dict(emitter.message)
-    if outcome.usage is not None:
-        from pabp_slices.engine.acp.usage import calculate_cost
-        if isinstance(outcome.usage, AgyUsage):
-            assistant["usage"] = outcome.usage.to_pi_usage(assistant["usage"])
-        elif isinstance(outcome.usage, dict):
-            for key_name in ("input", "output", "cacheRead", "cacheWrite", "totalTokens"):
-                if isinstance(outcome.usage.get(key_name), (int, float)):
-                    assistant["usage"][key_name] = outcome.usage[key_name]
-        calculate_cost(model, assistant["usage"])
     final_messages = messages + ([assistant] if messages and messages[-1].get("role") != "assistant" else [])
     result = sync.finish({"ok": outcome.status == "OK", "promptTerminal": True,
                           "promptAttempted": True, "aborted": outcome.aborted,
@@ -346,7 +330,7 @@ def _finish_turn(runtime: Any, emitter: Any, model: dict[str, Any], messages: li
         if not emitter.message["content"]:
             return True
     _persist_binding(store, key, sync, outcome, result, runtime)
-    emitter.finish(outcome, usage=_usage_from_outcome(outcome))
+    emitter.finish(outcome)
     return False
 
 

@@ -7,7 +7,9 @@ tool delegation, approval gate, dan fallback `stream-json`.
 ## Fitur
 
 - **Provider PiG** (`antigravity`, bisa di-override): streaming text/thinking/tool/usage melalui
-  ACP (`agy acp`) dengan resume session dan fallback engine `stream-json`.
+  ACP (`agy acp`) dengan resume session dan fallback engine `stream-json`. Untuk ACP,
+  `usage.totalTokens` adalah estimasi konteks pesan aktif PiG, bukan total pemakaian turn `agy`.
+  Angka input, output, cache, dan biaya tetap berasal dari jalur usage ACP.
 - **Command `/agy`** dan `/agy-stop`: status, doctor, auth, clear, stop, toggle bridge/tools/web/ask,
   engine/profile/model/thinking/timeout/mode/digest/handoff/background/readonly/skip-permissions/
   lean/usage/quota, serta browser artifacts/tasks.
