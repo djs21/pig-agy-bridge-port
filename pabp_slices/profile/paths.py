@@ -20,7 +20,7 @@ def active_profile(config: Config | None = None, env: dict[str, str] | None = No
     if "AGY_PROFILE" in e:
         return sanitize_profile_name(e.get("AGY_PROFILE"))
     cfg = config if config is not None else load_config(env=e)
-    return sanitize_profile_name(cfg.profile)
+    return sanitize_profile_name(getattr(cfg, "profile", None))
 
 
 def profile_container_root(home: Path | None = None) -> Path:
@@ -55,9 +55,8 @@ def resolve_agy_binary(profile: str | None = None, home: Path | None = None,
     if profile is None:
         profile = active_profile(env=e)
     if profile:
-        launcher = profile_launcher_bin(profile, home)
-        if launcher.exists():
-            return str(launcher)
+        # Keep the launcher name: the raw binary does not set the container HOME.
+        return str(profile_launcher_bin(profile, home or kpaths.home_dir(e)))
     return e.get("AGY_BIN") or "agy"
 
 

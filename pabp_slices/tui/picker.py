@@ -27,7 +27,11 @@ def pick_profile(ctx: Any, profiles: Iterable[str], current: str | None = None) 
         return None
     try:
         label = f"Antigravity profile (current: {current or 'default'})"
-        return ctx.select(label, options)
+        selected = ctx.select(label, options)
+        if isinstance(selected, tuple):
+            value, ok = selected
+            selected = value if ok else None
+        return selected if isinstance(selected, str) and selected in options else None
     except Exception:
         return None
 

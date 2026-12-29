@@ -9,6 +9,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from pabp_slices.profile.paths import gemini_home_dir
+
 SYS_AGENT_PREFIX = "pi-bridge-sys-"
 PI_OPENING = "running inside pi, a coding agent harness"
 PI_OPENING_REWORDED = "running inside the pi coding agent harness"
@@ -21,10 +23,7 @@ def _gemini_home() -> Path:
     env = os.environ
     if "AGY_GEMINI_HOME" in env:
         return Path(env["AGY_GEMINI_HOME"])
-    profile = env.get("AGY_PROFILE")
-    if profile:
-        return Path.home() / "kontainer-config" / f"agy-{profile}" / ".gemini"
-    return Path.home() / ".gemini"
+    return gemini_home_dir()
 
 
 def sysprompt_agents_root() -> Path:

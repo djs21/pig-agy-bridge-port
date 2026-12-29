@@ -89,8 +89,28 @@ def profile_launcher_bin_dir(home: Path) -> Path:
     return home / "bin"
 
 
+def _is_modern_agy(entry: Path) -> bool:
+    if (entry / ".gemini").is_dir():
+        return True
+    target = entry.parent.parent / "bin" / entry.name
+    try:
+        return target.exists() and target.readlink().name == "agy"
+    except OSError:
+        return False
+
+
 def profile_container_dir(profile: str, home: Path) -> Path:
-    return profile_container_root(home) / f"agy-{profile}"
+    name = sanitize_profile_name(profile)
+    if name is None:
+        raise ValueError("invalid Antigravity profile name")
+    modern = home / ".nlauncher" / "config"
+    candidates = [modern / f"agy-{name}"]
+    if not name.startswith("agy-"):
+        candidates.append(modern / name)
+    for entry in candidates:
+        if entry.is_dir() and _is_modern_agy(entry):
+            return entry
+    return profile_container_root(home) / f"agy-{name}"
 
 
 def profile_gemini_home(profile: str, home: Path) -> Path:
@@ -98,10 +118,10 @@ def profile_gemini_home(profile: str, home: Path) -> Path:
 
 
 def profile_launcher_bin(profile: str, home: Path) -> Path:
-    return profile_launcher_bin_dir(home) / f"agy-{profile}"
+    return profile_launcher_bin_dir(home) / profile_container_dir(profile, home).name
 
 
-def gemini_home_dir(profile: str | None, home: Path | None = None) -> Path:
+def gemini_home_dir(profile: str | None = None, home: Path | None = None) -> Path:
     base = home or home_dir()
     if profile:
         return profile_gemini_home(profile, base)
@@ -110,24 +130,24 @@ def gemini_home_dir(profile: str | None, home: Path | None = None) -> Path:
 
 def list_profiles(home: Path | None = None) -> list[str]:
     base = home or home_dir()
-    root = profile_container_root(base)
-    try:
-        entries = sorted(root.iterdir())
-    except OSError:
-        return []
-    found = []
-    for entry in entries:
-        if not entry.name.startswith("agy-"):
-            continue
-        name = entry.name[4:]
-        if not PROFILE_NAME_RE.match(name):
-            continue
+    found = set()
+    for root, modern in ((base / ".nlauncher" / "config", True), (profile_container_root(base), False)):
         try:
-            if (entry / ".gemini").is_dir():
-                found.append(name)
+            for entry in root.iterdir():
+                if entry.name.startswith("agy-"):
+                    name = entry.name[4:]
+                elif modern:
+                    name = entry.name
+                else:
+                    continue
+                if name in ("off", "default") or sanitize_profile_name(name) != name:
+                    continue
+                is_agy = _is_modern_agy(entry) if modern else (entry / ".gemini").is_dir()
+                if is_agy and entry.is_dir():
+                    found.add(name)
         except OSError:
             continue
-    return sorted(set(found))
+    return sorted(found)
 
 
 def agy_brain_root(profile: str | None, home: Path | None = None) -> Path:

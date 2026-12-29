@@ -13,7 +13,9 @@ tool delegation, approval gate, dan fallback `stream-json`.
 - **Command `/agy`** dan `/agy-stop`: status, doctor, auth, clear, stop, toggle bridge/tools/web/ask,
   engine/profile/model/thinking/timeout/mode/digest/handoff/background/readonly/skip-permissions/
   lean/usage/quota, serta browser artifacts/tasks.
-- **Profile nlauncher**: switch profile aktif tanpa reload extension.
+- **Profile nlauncher**: `/agy change agys` memakai launcher `~/bin/agys` dan profil
+  `~/.nlauncher/config/agys`, tanpa reload extension. Profil legacy `~/kontainer-config/agy-*`
+  tetap didukung. Jalankan `/agy change off` untuk kembali ke `agy` default.
 - **MCP loopback** (`127.0.0.1` + token header `x-bridge-token`): bridge tool PiG ke `agy` dengan
   parked round-trip dan long-call poll/handoff.
 - **AskAntigravity**: delegasi satu-shot ke reviewer `agy` (alias `gemini`/`antigravity`/`agy`).
@@ -72,8 +74,8 @@ Environment override yang umum:
 | Env | Keterangan |
 |---|---|
 | `PI_AGY_PROVIDER_ID` / `AGY_PROVIDER_ID` | Override provider ID (default `antigravity`) |
-| `AGY_BIN` | Path binary `agy` (default profile launcher / `agy`) |
-| `AGY_PROFILE` | Profile nlauncher aktif |
+| `AGY_BIN` | Path binary untuk profil default (jika kosong, pakai `agy` dari `PATH`) |
+| `AGY_PROFILE` | Kunci profil dari environment; unset agar `/agy change` bisa mengganti profil |
 | `AGY_ENGINE` | `acp` (default) atau `stream-json` |
 | `AGY_MODE` | `accept-edits` atau `plan` |
 | `AGY_DEFAULT_MODEL` / `AGY_DEFAULT_THINKING` | Model & thinking tier default |

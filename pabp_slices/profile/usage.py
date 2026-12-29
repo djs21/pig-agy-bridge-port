@@ -103,29 +103,26 @@ def report_to_buckets(report: dict[str, Any]) -> list[dict[str, Any]]:
 def fetch_profile_quota(profile: str, *, now_ms: int | None = None, home: Path | None = None,
                         live_fetcher: Callable[[str], dict[str, Any] | None] | None = None) -> dict[str, Any]:
     snapshot = read_herdr_snapshot(profile, now_ms, home)
-    base_home = home or Path.home()
+    launcher = profile_launcher_bin(profile, home)
+    account = {"profile": profile, "launcher": launcher.name}
     current = int(datetime.now().timestamp() * 1000) if now_ms is None else now_ms
     if snapshot and snapshot["fresh"] and snapshot["buckets"]:
-        result = {"profile": profile, "source": "snapshot", "buckets": snapshot["buckets"]}
+        result = {**account, "source": "snapshot", "buckets": snapshot["buckets"]}
         for key in ("email", "planTier"):
             if snapshot.get(key):
                 result[key] = snapshot[key]
         if snapshot.get("updatedAtMs") is not None:
             result["ageMs"] = current - snapshot["updatedAtMs"]
         return result
-    if live_fetcher is None:
-        launcher = str(profile_launcher_bin(profile, base_home))
-        def live_fetcher(_binary: str):
-            return fetch_agy_quota(launcher)
-    report = live_fetcher(str(profile_launcher_bin(profile, base_home)))
+    report = (live_fetcher or fetch_agy_quota)(str(launcher))
     if report:
-        result = {"profile": profile, "source": "live", "buckets": report_to_buckets(report)}
+        result = {**account, "source": "live", "buckets": report_to_buckets(report)}
         for key in ("email", "planTier"):
             if snapshot and snapshot.get(key):
                 result[key] = snapshot[key]
         return result
     if snapshot and snapshot["buckets"]:
-        result = {"profile": profile, "source": "snapshot-stale", "buckets": snapshot["buckets"],
+        result = {**account, "source": "snapshot-stale", "buckets": snapshot["buckets"],
                   "error": "live /usage failed; showing the last statusLine snapshot"}
         for key in ("email", "planTier"):
             if snapshot.get(key):
@@ -133,7 +130,7 @@ def fetch_profile_quota(profile: str, *, now_ms: int | None = None, home: Path |
         if snapshot.get("updatedAtMs") is not None:
             result["ageMs"] = current - snapshot["updatedAtMs"]
         return result
-    return {"profile": profile, "source": "none", "buckets": [],
+    return {**account, "source": "none", "buckets": [],
             "error": "no snapshot and /usage failed"}
 
 
@@ -169,7 +166,8 @@ def format_profile_quota(result: dict[str, Any], active: str | None,
         note = f"stale snapshot {age_label(age)}" if age is not None else "stale snapshot"
     else:
         note = "unavailable"
-    head = f"{marker} agy-{result.get('profile')}{' · ' + identity if identity else ''}  ({note})"
+    launcher = result.get("launcher") or f"agy-{result.get('profile')}"
+    head = f"{marker} {launcher}{' · ' + identity if identity else ''}  ({note})"
     lines = [head]
     buckets = result.get("buckets") or []
     if not buckets:

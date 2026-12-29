@@ -23,14 +23,14 @@ def _prepare_runtime(runtime: Runtime) -> None:
     runtime.provider_id = resolve_provider_id()
     profile = active_profile(runtime.config)
     runtime.agy_bin = resolve_agy_binary(profile)
-    runtime.model_entries = list(FALLBACK_MODELS)
-    try:
-        if os.path.exists(str(runtime.agy_bin)):
-            found = discover_agy_models(runtime.agy_bin)
-            if found:
-                runtime.model_entries = found
-    except Exception:
-        pass
+
+
+def _refresh_catalog(ext: Any, runtime: Runtime) -> list[Any]:
+    binary = runtime.agy_bin
+    entries = discover_agy_models(binary) if binary and os.path.exists(binary) else []
+    runtime.model_entries = entries or list(FALLBACK_MODELS)
+    register_provider(ext, runtime)
+    return runtime.model_entries
 
 
 def _wire_events(ext: Any, runtime: Runtime) -> None:
@@ -91,7 +91,8 @@ def _wire_events(ext: Any, runtime: Runtime) -> None:
 def wire_extension(ext: Any, runtime: Runtime | None = None) -> Runtime:
     runtime = runtime or Runtime(ext)
     _prepare_runtime(runtime)
-    register_provider(ext, runtime)
+    runtime.refresh_catalog = lambda _profile: _refresh_catalog(ext, runtime)
+    _refresh_catalog(ext, runtime)
     register_agy_command(ext, runtime)
     try:
         runtime.tools = register_tools(ext, runtime)

@@ -174,6 +174,58 @@ class CommandsTest(unittest.TestCase):
         self.assertFalse(res["ok"]); self.assertIn("recycle failed", res["message"])
         self.assertEqual(self.rt.config.profile, "work")
 
+    def test_change_modern_nlauncher_profile(self):
+        from pabp_kernel.paths import gemini_home_dir
+        from pabp_kernel.wiring import wire_extension
+        from pabp_slices.profile.quota import parse_agy_usage_json
+        from pabp_slices.turn.stream_simple import build_session_key
+        from tests.helpers import FakeExt, fixture
+
+        home = Path(self.tmp.name)
+        modern = home / ".nlauncher"
+        container = modern / "config/agys/.gemini"
+        container.parent.mkdir(parents=True)
+        (modern / "config/brave-work").mkdir()
+        (modern / "bin").mkdir()
+        (modern / "agy").touch()
+        (modern / "bin/agys").symlink_to("../agy")
+        launcher = home / "bin/agys"
+        launcher.parent.mkdir()
+        launcher.write_text("#!/bin/sh\n[ \"$1\" = models ] && printf '%s\\n' gemini-profile-test\n")
+        launcher.chmod(0o755)
+        ext = FakeExt()
+        wire_extension(ext, self.rt)
+
+        self.assertEqual(self.run_cmd("change")["profiles"], ["agys"])
+        container.mkdir()
+        self.assertFalse(self.run_cmd("change brave-work")["ok"])
+        driver = self.rt.drivers[str(home)] = mock.Mock()
+        old_key = build_session_key({}, {}, self.rt, str(home))
+        ctx = Ctx(ui=True)
+        ctx.select = mock.Mock(return_value=("agys", True))
+        result = self.run_cmd("change", ctx)
+        ctx.select.assert_called_once()
+        self.assertEqual(ctx.select.call_args.args[1], ["off", "agys"])
+        self.assertTrue(result["ok"], result["message"])
+        self.assertEqual(self.rt.agy_bin, str(launcher))
+        self.assertEqual(gemini_home_dir(result["profile"]), container)
+        self.assertNotEqual(build_session_key({}, {}, self.rt, str(home)), old_key)
+        driver.close.assert_called_once()
+        self.assertEqual(self.rt.drivers, {})
+        self.assertEqual([m["id"] for m in ext.providers[-1][1]["models"]], ["gemini-profile-test"])
+        report = parse_agy_usage_json(fixture("quota", "usage.json").read_text())
+        with mock.patch("pabp_slices.profile.usage.fetch_agy_quota", return_value=report) as fetch:
+            result = self.run_cmd("quota")
+        self.assertTrue(result["ok"], result["message"])
+        self.assertIn("> agys", result["message"])
+        fetch.assert_called_once_with(str(launcher))
+
+        with mock.patch.dict(os.environ, AGY_PROFILE="agys"):
+            self.assertIn("AGY_PROFILE", self.run_cmd("change off")["message"])
+        self.assertTrue(self.run_cmd("change off")["ok"])
+        self.assertEqual(self.rt.agy_bin, os.environ.get("AGY_BIN") or "agy")
+        self.assertEqual(build_session_key({}, {}, self.rt, str(home)), old_key)
+
     def test_auth_clear_doctor_and_stop(self):
         auth = self.run_cmd("auth")
         self.assertTrue(auth["ok"]); self.assertIn("auth metadata", auth["message"])

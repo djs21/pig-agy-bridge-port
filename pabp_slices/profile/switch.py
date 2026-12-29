@@ -1,6 +1,7 @@
 """Atomic profile switching and post-catalog model fallback."""
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Iterable
@@ -57,6 +58,8 @@ def switch_profile(new_profile: str | None, *, config_path: str | Path | None = 
                 return SwitchResult(ok=False, error=f"invalid profile name: {new_profile}")
     else:
         target = None
+    if "AGY_PROFILE" in (os.environ if env is None else env):
+        return SwitchResult(ok=False, error="AGY_PROFILE overrides the saved profile; unset it to switch")
     previous = load_config(config_path, env=env)
     try:
         saved = save_config({"profile": target}, config_path, env=env)
@@ -64,7 +67,7 @@ def switch_profile(new_profile: str | None, *, config_path: str | Path | None = 
         return SwitchResult(ok=False, error=f"cannot save config: {exc}")
     try:
         if recycle_backend is not None:
-            recycle_backend(target)
+            recycle_backend(saved.profile)
     except Exception as exc:
         try:
             save_config({"profile": previous.profile}, config_path, env=env)
@@ -74,7 +77,7 @@ def switch_profile(new_profile: str | None, *, config_path: str | Path | None = 
     entries: list[Any] = []
     if refresh_catalog is not None:
         try:
-            entries = list(refresh_catalog(target) or [])
+            entries = list(refresh_catalog(saved.profile) or [])
         except Exception as exc:
             entries = []
             saved = load_config(config_path, env=env)

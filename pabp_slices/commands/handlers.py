@@ -14,22 +14,18 @@ from pabp_slices.commands.toggles import apply_patch
 from pabp_slices.profile.auth_state import antigravity_auth_metadata_paths, auth_error_message, has_antigravity_auth_metadata
 from pabp_slices.profile.paths import active_profile, list_agy_profiles, resolve_agy_binary
 from pabp_slices.profile.switch import switch_profile
+from pabp_slices.tui.picker import pick_profile
 
 
 def handle_change(runtime: Any, args: list[str], ctx: Any = None) -> dict[str, Any]:
     raw = args[0] if args else None
+    profiles = list_agy_profiles()
+    current = active_profile(runtime.config)
     if raw is None and ctx is not None and callable(getattr(ctx, "select", None)) and callable(getattr(ctx, "has_ui", None)) and ctx.has_ui():
-        profiles = ["off"] + list_agy_profiles()
-        try:
-            picked = ctx.select("Switch Antigravity profile", profiles)
-        except Exception:
-            picked = None
-        if picked is None:
+        raw = pick_profile(ctx, profiles, current)
+        if raw is None:
             return {"ok": False, "message": "Profile switch cancelled.", "config": runtime.config}
-        raw = picked
     if raw is None:
-        profiles = list_agy_profiles()
-        current = active_profile(runtime.config)
         return {"ok": True, "config": runtime.config,
                 "message": f"profile={current or 'default'}. available: {', '.join(profiles) or '(none)'}",
                 "profiles": profiles}
@@ -37,6 +33,9 @@ def handle_change(runtime: Any, args: list[str], ctx: Any = None) -> dict[str, A
         from pabp_kernel.paths import sanitize_profile_name
         if sanitize_profile_name(raw) is None:
             return {"ok": False, "message": f"invalid profile name: {raw}", "config": runtime.config}
+        if raw not in profiles:
+            return {"ok": False, "message": f"Profile not found: {raw}. Available: {', '.join(profiles) or '(none)'}.",
+                    "config": runtime.config}
     target = None if raw in ("off", "default") else raw
     recycle = getattr(runtime, "recycle_backend", None)
     refresh = getattr(runtime, "refresh_catalog", None)
@@ -52,6 +51,20 @@ def handle_change(runtime: Any, args: list[str], ctx: Any = None) -> dict[str, A
     if res.error:
         msg += f" Warning: {res.error}"
     return {"ok": True, "message": msg, "config": runtime.config, "profile": res.profile}
+
+
+def handle_quota(runtime: Any) -> dict[str, Any]:
+    from pabp_slices.profile.quota import fetch_agy_quota, format_agy_quota_report
+    from pabp_slices.profile.usage import fetch_profile_quota, format_profile_quota
+
+    profile = active_profile(runtime.config)
+    if profile:
+        result = fetch_profile_quota(profile)
+        return {"ok": bool(result["buckets"]), "config": runtime.config,
+                "message": format_profile_quota(result, profile)}
+    report = fetch_agy_quota(resolve_agy_binary())
+    return {"ok": report is not None, "config": runtime.config,
+            "message": format_agy_quota_report(report) if report else "agy /usage failed for the default profile"}
 
 
 def handle_tools(runtime: Any, args: list[str], ctx: Any = None) -> dict[str, Any]:

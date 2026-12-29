@@ -48,7 +48,7 @@ def dispatch_command(runtime: Any, raw_args: str | None, ctx: Any = None) -> dic
                 return {"ok": True, "config": runtime.config, "message": str(fetcher(parsed["args"]))}
             except Exception as exc:
                 return {"ok": False, "config": runtime.config, "message": f"quota check failed: {exc}"}
-        return {"ok": False, "config": runtime.config, "message": "quota summary is not available in this context"}
+        return handlers.handle_quota(runtime)
     handler = _handlers().get(sub)
     if handler is None:
         return {"ok": False, "config": runtime.config,

@@ -51,6 +51,19 @@ class Runtime:
             return self.load_config(**kwargs)
         return self.config
 
+    def recycle_backend(self, profile: str | None) -> None:
+        if self.active_channels or self.parked_turns:
+            raise RuntimeError("finish or stop the current Antigravity turn before switching profiles")
+        from pabp_slices.profile.paths import resolve_agy_binary
+
+        binary = resolve_agy_binary(profile)
+        for driver in self.drivers.values():
+            driver.close()
+        self.drivers.clear()
+        if self.config is not None:
+            self.config.profile = profile
+        self.agy_bin = binary
+
     def debug(self, event: str, data: Any = None, level: str = "info") -> None:
         if self.log is not None:
             self.log.log(event, data, level)

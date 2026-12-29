@@ -23,7 +23,7 @@ def bridge_server_name(pid: int) -> str:
 
 def mcp_config_path(home: str | None = None) -> str:
     base = home if home is not None else os.path.expanduser("~")
-    return str(gemini_home_dir(base) / "config" / "mcp_config.json")
+    return str(gemini_home_dir(home=base) / "config" / "mcp_config.json")
 
 
 def read_global_mcp_config(path: str | os.PathLike[str]) -> dict[str, Any]:

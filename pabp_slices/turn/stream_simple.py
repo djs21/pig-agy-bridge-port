@@ -94,7 +94,7 @@ def _session_id_for(context: Any, options: Any) -> str | None:
 def build_session_key(context: Any, options: Any, runtime: Any, cwd: str) -> str:
     opts = {"sessionId": _session_id_for(context, options)}
     cfg = getattr(runtime, "config", None)
-    profile = active_profile(getattr(cfg, "profile", None) if cfg is not None else None)
+    profile = active_profile(cfg)
     return session_key(opts, cwd, engine="acp", lean=bool(getattr(cfg, "leanAgentOptIn", False)),
                        profile=profile)
 
@@ -366,7 +366,7 @@ def _persist_binding(store: SessionStore, key: str, sync: AcpHistorySync, outcom
         return
     cfg = getattr(runtime, "config", None)
     record["engine"] = "acp"
-    profile = active_profile(getattr(cfg, "profile", None) if cfg is not None else None)
+    profile = active_profile(cfg)
     if profile:
         record["profile"] = profile
     store.set(key, record)
