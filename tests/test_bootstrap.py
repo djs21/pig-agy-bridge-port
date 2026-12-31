@@ -1,5 +1,6 @@
 from __future__ import annotations
 import os, tempfile, unittest
+from pathlib import Path
 from unittest import mock
 from tests.helpers import FakeExt
 from pabp_kernel.runtime import Runtime
@@ -7,6 +8,18 @@ from pabp_kernel.wiring import wire_extension
 from pabp_slices.agent.provider import build_provider_config, resolve_provider_id
 
 class BootstrapTest(unittest.TestCase):
+    def test_catalog_discovers_binary_on_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            binary = Path(tmp) / "agy-on-path"
+            binary.write_text("#!/bin/sh\nprintf '%s\\t%s\\n' gemini-helium-high 'Gemini Helium (High)' "
+                              "gemini-helium-low 'Gemini Helium (Low)'\n")
+            binary.chmod(0o755)
+            env = {"PATH": tmp, "AGY_BIN": binary.name, "AGY_BRIDGE_DIR": tmp}
+            with mock.patch.dict(os.environ, env, clear=True):
+                ext = FakeExt()
+                rt = wire_extension(ext)
+                self.assertEqual([model["id"] for model in rt.catalog], ["gemini-helium"])
+
     def test_provider_id_and_wiring(self):
         with tempfile.TemporaryDirectory() as tmp:
             env = {"HOME": tmp, "PI_CODING_AGENT_DIR": tmp + "/agent", "AGY_BRIDGE_DIR": tmp + "/bridge",

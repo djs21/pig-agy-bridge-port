@@ -1,7 +1,6 @@
 """Full extension composition: wire provider, commands, tools and lifecycle."""
 from __future__ import annotations
 
-import os
 from typing import Any
 
 from .runtime import Runtime, get_cwd, get_session_id
@@ -27,7 +26,7 @@ def _prepare_runtime(runtime: Runtime) -> None:
 
 def _refresh_catalog(ext: Any, runtime: Runtime) -> list[Any]:
     binary = runtime.agy_bin
-    entries = discover_agy_models(binary) if binary and os.path.exists(binary) else []
+    entries = discover_agy_models(binary) if binary else []
     runtime.model_entries = entries or list(FALLBACK_MODELS)
     register_provider(ext, runtime)
     return runtime.model_entries
